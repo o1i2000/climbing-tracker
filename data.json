@@ -811,7 +811,7 @@
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
     }
   ],
-  "rev": 85,
+  "rev": 86,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -896,15 +896,19 @@
         {
           "id": "w-sloper",
           "name": "Sloper rollers",
-          "sets": 5,
-          "reps": "1 each side",
+          "sets": 10,
+          "reps": "1 each way, 5 per hand",
           "unit": "set",
-          "load": "25kg",
-          "how": "Weighted roller on a rope. Spin it both ways so you train open grip and closed grip.",
+          "load": null,
+          "how": "Weighted roller on a rope, one hand at a time, left first. Spin it both ways so you train open grip and closed grip. Pick the hand, then set its weight: each hand remembers its own, so the left can stay lighter.",
           "timers": [],
           "needsLoad": false,
           "track": true,
-          "optional": true
+          "optional": true,
+          "hands": [
+            "Left",
+            "Right"
+          ]
         }
       ]
     },

@@ -59,6 +59,11 @@ Previous sets. The fields start from the last saved set, and unsaved typing is k
 browser so a re-render does not wipe it. Set `track: true` on any other exercise in `data.json` to switch it on there.
 Today's sets are numbered in the order you did them (Set 1, Set 2) and saving a set ticks the next dot.
 
+With `hands: ["Left", "Right"]` on a tracked exercise (Sloper rollers, the one-arm hangs) the panel has a Left / Right
+switch and each hand keeps its own weight: switching hands loads that hand's last saved weight (its typed-but-unsaved
+weight if there is one), and saving a set stores the `hand` with it. After a set the switch moves to the other hand, so
+left and right alternate. Old sets without a hand are only used as the starting weight when a hand has none of its own.
+
 `track: "reps"` logs weight and reps for each set instead of time (no timer), so every set can use a different weight.
 It is on for Weighted pullups, which is a variant of Main pull, and works on any variant. Entries gain `reps`
 (`{..., load, reps, seconds: null}`). With nothing saved yet the fields start from the planned weight and reps; after

@@ -1313,20 +1313,30 @@ function trackPanel(key, e) {
     const v = k === 'load' ? parseFloat(e.load) : (/^\d+$/.test(String(e.reps || '').trim()) ? Number(e.reps) : NaN);
     return Number.isFinite(v) ? String(v) : '';
   };
-  const startVal = (d, k) => draft ? (draft[d] == null ? '' : draft[d]) : (last && last[k] != null ? String(last[k]) : planned(k));
-  const wIn = h('input', { type: 'number', inputmode: 'decimal', min: '0', max: '200', step: '0.5', placeholder: 'e.g. 10', value: startVal('load', 'load') });
-  /* one-arm work is logged per hand, left first */
+  const startVal = (d, k) => draft && draft[d] !== undefined ? (draft[d] == null ? '' : draft[d]) : (last && last[k] != null ? String(last[k]) : planned(k));
+  /* one-arm work is logged per hand, left first, and each hand keeps its own weight (the weaker hand can stay lighter) */
   const hands = e.hands && e.hands.length ? e.hands : null;
   let hand = hands ? (draft && draft.hand && hands.includes(draft.hand) ? draft.hand : (last && last.hand && hands.includes(last.hand) ? (hands[(hands.indexOf(last.hand) + 1) % hands.length]) : hands[0])) : null;
+  const loadBy = hands && draft && draft.loadBy && typeof draft.loadBy === 'object' ? { ...draft.loadBy } : {};
+  const lastFor = hd => rows.find(x => x.hand === hd && x.load != null);
+  /* this hand's weight: what is typed for it, else its last saved set; null when it has neither */
+  const loadFor = hd => loadBy[hd] != null ? loadBy[hd] : (hands && draft && draft.hand === hd && draft.load != null ? draft.load : (lastFor(hd) ? String(lastFor(hd).load) : null));
+  const baseLabel = e.loadLabel || 'Weight (kg)';
+  const labelFor = hd => !hd ? baseLabel : (/ \(kg\)$/.test(baseLabel) ? baseLabel.replace(/ \(kg\)$/, `, ${hd.toLowerCase()} hand (kg)`) : `${baseLabel}, ${hd.toLowerCase()} hand`);
+  const wLabel = h('span', { class: 'f-l' }, labelFor(hand));
+  const wIn = h('input', { type: 'number', inputmode: 'decimal', min: '0', max: '200', step: '0.5', placeholder: 'e.g. 10', value: (hands && loadFor(hand)) ?? startVal('load', 'load') });
   const handBox = hands ? h('div', { class: 'chips hand', role: 'group', 'aria-label': 'Hand' }, hands.map(x => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(x === hand), onclick: ev => {
-    hand = x; handBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === hand))); keep();
+    loadBy[hand] = wIn.value; hand = x;
+    const w = loadFor(hand); if (w != null) wIn.value = w;
+    wLabel.textContent = labelFor(hand);
+    handBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === hand))); keep();
   } }, x))) : null;
   const sIn = repsMode ? null : h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '3600', step: '1', placeholder: 'e.g. 60', value: startVal('seconds', 'seconds') });
   const rIn = repsMode ? h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '100', step: '1', placeholder: 'e.g. 5', value: startVal('reps', 'reps') }) : null;
   const err = h('p', { class: 'err', role: 'alert' });
   err.hidden = true;
   const fail = msg => { err.textContent = msg; err.hidden = false; };
-  const keep = () => { err.hidden = true; store(draftKey, JSON.stringify({ load: wIn.value, seconds: sIn ? sIn.value : '', reps: rIn ? rIn.value : '', hand })); };
+  const keep = () => { err.hidden = true; if (hands) loadBy[hand] = wIn.value; store(draftKey, JSON.stringify({ load: wIn.value, seconds: sIn ? sIn.value : '', reps: rIn ? rIn.value : '', hand, ...(hands ? { loadBy } : {}) })); };
   for (const i of [wIn, sIn, rIn]) if (i) i.addEventListener('input', keep);
   const num = i => (!i || i.value.trim() === '') ? null : Number(i.value);
   const read = () => ({ load: num(wIn), seconds: num(sIn), reps: num(rIn) });
@@ -1344,7 +1354,9 @@ function trackPanel(key, e) {
     if (load != null && !(Number.isFinite(load) && load >= 0 && load <= 200)) { fail('The weight must be from 0 to 200 kg.'); wIn.focus(); return; }
     if (seconds != null && !secondsOk(seconds)) { fail('The time must be from 1 to 3600 seconds.'); sIn.focus(); return; }
     if (reps != null && !(Number.isInteger(reps) && reps >= 1 && reps <= 100)) { fail('The reps must be a whole number from 1 to 100.'); rIn.focus(); return; }
-    store(draftKey, '');
+    /* what is typed for the other hand stays, so its weight is still there for the next set */
+    const others = hands ? Object.fromEntries(Object.entries(loadBy).filter(([k, v]) => k !== hand && v !== '' && v != null)) : {};
+    store(draftKey, Object.keys(others).length ? JSON.stringify({ loadBy: others }) : '');
     if (e.sets) store(setsKey(today, e.id), String(Math.min(setsDone(today, e) + 1, e.sets)));
     const logOp = { id: opId(), op: 'addSetLog', at: localISO(),
       entry: { date: today, session: key, exercise: e.id, name: e.name, load, seconds: seconds == null ? null : Math.round(seconds), ...(repsMode ? { reps } : {}), ...(hand ? { hand } : {}) } };
@@ -1372,7 +1384,7 @@ function trackPanel(key, e) {
   return h('div', { class: 'track' },
     handBox,
     h('div', { class: 'pair' },
-      h('label', { class: 'f' }, h('span', { class: 'f-l' }, e.loadLabel || 'Weight (kg)'), wIn),
+      h('label', { class: 'f' }, wLabel, wIn),
       repsMode
         ? h('label', { class: 'f' }, h('span', { class: 'f-l' }, 'Reps'), rIn)
         : h('label', { class: 'f' }, h('span', { class: 'f-l' }, 'Time (seconds)'), sIn)),
