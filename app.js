@@ -1166,33 +1166,57 @@ function partControl(key, e, detail) {
 
 const kgText = v => `${Number.isInteger(v) ? v : Number(v.toFixed(2))} kg`;
 
-/* ---------- Set chart: average weight of each day's sets ---------- */
-function setDays(entries) {
-  const by = new Map();
-  for (const x of entries) if (x.load != null) { if (!by.has(x.date)) by.set(x.date, []); by.get(x.date).push(x); }
-  return [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([date, sets]) => ({ date, t: toUTC(date), sets, avg: sets.reduce((n, x) => n + x.load, 0) / sets.length }));
-}
+/* ---------- Set chart: average weight of each day's (or week's) sets, one line per hand ---------- */
 const numText = v => String(Number.isInteger(v) ? v : Number(v.toFixed(2)));
 const setsText = sets => sets.map(x => (x.reps != null ? `${numText(x.load)} × ${x.reps}` : numText(x.load))).join(', ');
 const shortDate = (t, withYear) => { const d = new Date(t); return `${d.getUTCDate()} ${MO[d.getUTCMonth()]}${withYear ? ` ’${String(d.getUTCFullYear()).slice(2)}` : ''}`; };
+const weekStart = iso => addDays(iso, -((new Date(toUTC(iso)).getUTCDay() + 6) % 7)); // the Monday of that week
 
-function mountSetChart(box, days) {
-  const H = 210, M = { t: 14, r: 66, b: 28, l: 34 };
-  const vals = days.map(d => d.avg);
-  const lo = Math.min(...vals), hi = Math.max(...vals);
-  const pad = Math.max(2, (8 - (hi - lo)) / 2), a = lo - pad, b = hi + pad;
-  const step = b - a <= 10 ? 2 : b - a <= 25 ? 5 : b - a <= 60 ? 10 : 20;
-  const y0 = Math.max(0, Math.floor(a / step) * step), y1 = Math.ceil(b / step) * step;
-  const tMin = days[0].t, tMax = days[days.length - 1].t;
+/* The lines to draw. Exercises done one hand at a time get a line per hand (right is s1 and left is s2, as on the
+   20mm chart), and sets saved before hands were recorded go on a grey line of their own. Each point is the mean of the
+   weights in its bucket, a day or a Monday-to-Sunday week. */
+function setSeries(e, entries, mode) {
+  const hands = e.hands && e.hands.length ? e.hands : null;
+  const defs = hands
+    ? [...hands.map((hd, i) => ({ name: hd, cls: hd === 'Right' ? 's1' : hd === 'Left' ? 's2' : (i ? 's2' : 's1'), pick: x => x.hand === hd })),
+      { name: 'Hand not noted', short: 'Not noted', cls: 's0', pick: x => !hands.includes(x.hand) }]
+    : [{ name: e.name, cls: 's1', pick: () => true }];
+  const withLoad = entries.filter(x => x.load != null);
+  const series = [];
+  for (const d of defs) {
+    const by = new Map();
+    for (const x of withLoad) if (d.pick(x)) { const k = mode === 'week' ? weekStart(x.date) : x.date; if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
+    if (!by.size) continue;
+    series.push({ ...d, short: d.short || d.name, pts: [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([k, sets]) => ({ k, t: toUTC(k), sets, avg: sets.reduce((n, x) => n + x.load, 0) / sets.length })) });
+  }
+  // no set has a hand yet: one plain line, not a grey one with nothing to compare it with
+  if (series.length === 1 && series[0].cls === 's0') Object.assign(series[0], { cls: 's1', name: e.name, short: e.name });
+  const ks = [...new Set(series.flatMap(x => x.pts.map(p => p.k)))].sort();
+  return { series, ks, mode };
+}
+const bucketName = (k, mode) => mode === 'week' ? `Week of ${fmtLong(k)}` : fmtLong(k);
+
+/* getModel() is read on every draw, so switching between days and weeks redraws the same chart. */
+function mountSetChart(box, getModel) {
+  const H = 220;
   let idx = null, svgEl = null;
   const tip = makeTip(box);
 
   function draw() {
+    const { series, ks, mode } = getModel();
+    const multi = series.length > 1;
+    const M = { t: 14, r: multi ? 86 : 66, b: 28, l: 34 };
+    const vals = series.flatMap(x => x.pts.map(p => p.avg));
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = Math.max(2, (8 - (hi - lo)) / 2), a = lo - pad, b = hi + pad;
+    const step = b - a <= 10 ? 2 : b - a <= 25 ? 5 : b - a <= 60 ? 10 : 20;
+    const y0 = Math.max(0, Math.floor(a / step) * step), y1 = Math.ceil(b / step) * step;
+    const ts = ks.map(toUTC), tMin = ts[0], tMax = ts[ts.length - 1];
     const w = Math.max(260, Math.round(box.clientWidth));
     const pw = w - M.l - M.r, ph = H - M.t - M.b;
     const X = t => (tMax === tMin ? M.l + pw / 2 : M.l + (t - tMin) / (tMax - tMin) * pw);
     const Y = v => M.t + (1 - (v - y0) / (y1 - y0)) * ph;
-    const xs = days.map(d => X(d.t));
+    const xs = ts.map(X);
     const svg = s('svg', { viewBox: `0 0 ${w} ${H}`, width: w, height: H, 'aria-hidden': 'true' });
 
     for (let v = y0 + step; v < y1; v += step) {
@@ -1206,7 +1230,11 @@ function mountSetChart(box, days) {
     // date ticks on whole days, spaced so the labels never touch
     const n = tMax === tMin ? 0 : Math.max(1, Math.min(4, Math.floor(pw / 64)));
     const span = tMax - tMin, yr = span > 300 * DAY;
-    const ticks = [...new Set(n === 0 ? [tMin] : Array.from({ length: n + 1 }, (_, k) => tMin + Math.round(span / n * k / DAY) * DAY))];
+    // by week the labels sit on real week starts, spread along the line
+    const m = Math.min(ts.length, n + 1);
+    const ticks = mode === 'week' && ts.length > 1
+      ? [...new Set(Array.from({ length: m }, (_, k) => ts[Math.round((ts.length - 1) * k / Math.max(1, m - 1))]))]
+      : [...new Set(n === 0 ? [tMin] : Array.from({ length: n + 1 }, (_, k) => tMin + Math.round(span / n * k / DAY) * DAY))];
     for (const t of ticks) {
       svg.append(s('line', { class: 'base', x1: X(t), x2: X(t), y1: Y(y0), y2: Y(y0) + 4 }));
       svg.append(s('text', { class: 'ax', x: X(t), y: H - 8, 'text-anchor': 'middle' }, shortDate(t, yr)));
@@ -1214,10 +1242,16 @@ function mountSetChart(box, days) {
 
     const cross = s('line', { class: 'cross', y1: M.t, y2: Y(y0), x1: 0, x2: 0, style: 'display:none' });
     svg.append(cross);
-    svg.append(s('path', { class: 'line s1', d: days.map((d, i) => `${i ? 'L' : 'M'}${xs[i].toFixed(1)} ${Y(d.avg).toFixed(1)}`).join('') }));
-    const dots = days.map((d, i) => { const c = s('circle', { class: 'dot s1', cx: xs[i], cy: Y(d.avg), r: 5 }); svg.append(c); return c; });
-    const lastD = days[days.length - 1];
-    svg.append(s('text', { class: 'lbl', x: w - M.r + 10, y: Y(lastD.avg) + 4 }, `${kg(lastD.avg)} kg`));
+    const dots = [];
+    for (const sr of series) {
+      svg.append(s('path', { class: `line ${sr.cls}`, d: sr.pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)} ${Y(p.avg).toFixed(1)}`).join('') }));
+      for (const p of sr.pts) { const c = s('circle', { class: `dot ${sr.cls}`, cx: X(p.t), cy: Y(p.avg), r: 5, 'data-k': p.k }); dots.push(c); svg.append(c); }
+    }
+    // end labels, nudged apart when the lines finish close together
+    const ends = series.filter(sr => sr.pts[sr.pts.length - 1].k === ks[ks.length - 1]).map(sr => { const p = sr.pts[sr.pts.length - 1]; return { y: Y(p.avg), text: multi ? `${sr.short} ${kg(p.avg)}` : `${kg(p.avg)} kg` }; });
+    const byY = [...ends].sort((p, q) => p.y - q.y);
+    for (let i = 1; i < byY.length; i++) if (byY[i].y - byY[i - 1].y < 15) byY[i].y = byY[i - 1].y + 15;
+    for (const l of ends) svg.append(s('text', { class: 'lbl', x: w - M.r + 10, y: l.y + 4 }, l.text));
 
     const hit = s('rect', { x: M.l - 12, y: 0, width: pw + 24, height: H - M.b + 4, fill: 'transparent' });
     svg.append(hit);
@@ -1225,12 +1259,16 @@ function mountSetChart(box, days) {
     function setIdx(i) {
       idx = i;
       cross.setAttribute('x1', xs[i]); cross.setAttribute('x2', xs[i]); cross.style.display = '';
-      dots.forEach((c, j) => c.setAttribute('r', j === i ? 6.5 : 5));
-      const d = days[i];
-      tip.show(xs[i], w, [
-        h('div', { class: 'd' }, fmtLong(d.date)),
-        h('div', { class: 'r' }, h('i', { class: 'key s1' }), h('b', {}, `${kg(d.avg)} kg`), h('span', {}, `average of ${plural(d.sets.length, 'set', 'sets')}`)),
-        h('div', { class: 'n' }, `${d.sets.some(x => x.reps != null) ? 'kg × reps' : 'kg'}: ${setsText(d.sets)}`)]);
+      dots.forEach(c => c.setAttribute('r', c.getAttribute('data-k') === ks[i] ? 6.5 : 5));
+      const lines = [h('div', { class: 'd' }, bucketName(ks[i], mode))];
+      for (const sr of series) {
+        const p = sr.pts.find(q => q.k === ks[i]);
+        if (!p) continue;
+        lines.push(h('div', { class: 'r' }, h('i', { class: `key ${sr.cls}` }), h('b', {}, `${kg(p.avg)} kg`), h('span', {}, multi ? `${sr.name}, ${plural(p.sets.length, 'set', 'sets')}` : `average of ${plural(p.sets.length, 'set', 'sets')}`)));
+        // with two lines the tooltip stays short: the sets are listed only when their weights differ
+        if (!multi || p.sets.some(x => x.load !== p.sets[0].load || x.reps != null)) lines.push(h('div', { class: 'n' }, `${p.sets.some(x => x.reps != null) ? 'kg × reps' : 'kg'}: ${setsText(p.sets)}`));
+      }
+      tip.show(xs[i], w, lines);
     }
     function clear() { idx = null; cross.style.display = 'none'; tip.hide(); dots.forEach(c => c.setAttribute('r', 5)); }
     const nearest = e => {
@@ -1243,58 +1281,97 @@ function mountSetChart(box, days) {
     hit.addEventListener('pointerdown', e => setIdx(nearest(e)));
     hit.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') clear(); });
     box.onkeydown = e => {
-      if (e.key === 'ArrowLeft') { setIdx(Math.max(0, (idx ?? days.length) - 1)); e.preventDefault(); }
-      else if (e.key === 'ArrowRight') { setIdx(Math.min(days.length - 1, (idx ?? -1) + 1)); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { setIdx(Math.max(0, (idx ?? ks.length) - 1)); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { setIdx(Math.min(ks.length - 1, (idx ?? -1) + 1)); e.preventDefault(); }
       else if (e.key === 'Escape') clear();
     };
     box.onblur = clear;
     if (svgEl) svgEl.remove();
     svgEl = svg;
     box.prepend(svg);
-    if (idx != null) setIdx(Math.min(idx, days.length - 1));
+    if (idx != null) setIdx(Math.min(idx, ks.length - 1)); else tip.hide();
   }
   draw();
   new ResizeObserver(() => { if (box.clientWidth) draw(); }).observe(box);
+  return { redraw() { idx = null; draw(); } };
 }
 
-function setTable(days, name) {
+function setTable(model, name) {
+  const { series, ks, mode } = model;
   const t = h('table', { class: 'data' },
-    h('caption', { class: 'sub', style: 'text-align:left;caption-side:top' }, `${name}: average weight of each day's sets`),
-    h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', { class: 'n' }, 'Average kg'), h('th', {}, 'Sets, kg × reps'))));
+    h('caption', { class: 'sub', style: 'text-align:left;caption-side:top' }, `${name}: average weight of each ${mode === 'week' ? 'week’s' : 'day’s'} sets`),
+    h('thead', {}, h('tr', {}, h('th', {}, mode === 'week' ? 'Week of' : 'Date'), series.map(x => h('th', { class: 'n' }, series.length > 1 ? `${x.short} kg` : 'Average kg')), h('th', {}, 'Sets, kg × reps'))));
   const body = h('tbody');
-  for (const d of [...days].reverse()) body.append(h('tr', {}, h('td', {}, fmtLong(d.date)), h('td', { class: 'n' }, kg(d.avg)), h('td', {}, setsText(d.sets))));
+  for (const k of [...ks].reverse()) {
+    const at = series.map(x => x.pts.find(p => p.k === k));
+    body.append(h('tr', {}, h('td', {}, fmtLong(k)),
+      at.map(p => h('td', { class: 'n' }, p ? kg(p.avg) : '')),
+      h('td', {}, at.map((p, i) => p ? (series.length > 1 ? `${series[i].short}: ` : '') + setsText(p.sets) : null).filter(Boolean).join('; '))));
+  }
   t.append(body);
   return t;
 }
 
-/* A Show chart button; the chart itself stays out of the way until it is opened. The open state is remembered. */
+/* A dropdown that stays shut until it is opened. Whether it is open is remembered, so saving a set does not close it. */
+function dropdown(openKey, title, meta, ...body) {
+  const d = h('details', { class: 'fold drop' }, h('summary', {}, h('span', { class: 'dt' }, title), meta ? h('span', { class: 'dm' }, meta) : null), ...body);
+  d.open = store(openKey) === '1';
+  d.addEventListener('toggle', () => store(openKey, d.open ? '1' : ''));
+  return d;
+}
+
+/* The progress chart of a tracked exercise, inside a dropdown. Day or week points, a line per hand when the exercise is
+   done one hand at a time, and a table version of the same numbers. */
 function setChartBlock(e, entries) {
-  const days = setDays(entries);
-  if (!days.length) return null;
-  const openKey = `chart:${e.id}`;
-  const box = h('div', { class: 'chart', tabindex: '0', role: 'group', 'aria-label': `Line chart of the average weight of each day's sets of ${e.name}. A table version is available.` });
-  const tableWrap = h('div', { hidden: true }, setTable(days, e.name));
+  const hands = e.hands && e.hands.length ? e.hands : null;
+  const modeKey = `chartmode:${e.id}`;
+  let mode = store(modeKey) === 'day' || store(modeKey) === 'week' ? store(modeKey) : (hands ? 'week' : 'day');
+  const model = () => setSeries(e, entries, mode);
+  if (!model().series.length) return null;
+  const sub = h('p', { class: 'sub' });
+  const legend = h('div', { class: 'legend-row' });
+  const box = h('div', { class: 'chart', tabindex: '0', role: 'group', 'aria-label': `Line chart of the average weight of your sets of ${e.name}${hands ? ', a line for each hand' : ''}. A table version is available.` });
+  const tableWrap = h('div', { hidden: true });
+  const trend = h('ul', { class: 'trend' });
+  const foot = h('p', { class: 'foot' });
+  let chart = null;
   const swap = h('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false', onclick: () => {
     const on = tableWrap.hidden;
     tableWrap.hidden = !on; box.hidden = on;
     swap.setAttribute('aria-pressed', String(on));
     swap.textContent = on ? 'Show chart' : 'Show table';
   } }, 'Show table');
-  const foot = h('p', { class: 'foot' }, days.length > 1
-    ? 'Each point is the mean of that day’s set weights, so 30, 35 and 40 kg plots as 35 kg. Tap a point to see its sets.'
-    : 'Each point is the mean of that day’s set weights. Log another day to see a trend. Tap the point to see its sets.');
-  const body = h('div', { class: 'setchart-body' }, h('p', { class: 'sub' }, 'Average weight of each day’s sets'), box, tableWrap, swap, foot);
-  let open = store(openKey) === '1';
-  body.hidden = !open;
-  const toggle = h('button', { type: 'button', class: 'toggle', 'aria-expanded': String(open), onclick: () => {
-    open = !open;
-    store(openKey, open ? '1' : '');
-    body.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.textContent = open ? 'Hide chart' : 'Show chart';
-  } }, open ? 'Hide chart' : 'Show chart');
-  mountSetChart(box, days);
-  return h('div', { class: 'setchart' }, toggle, body);
+  const modeBox = h('div', { class: 'chips mode', role: 'group', 'aria-label': 'Group the sets by' }, [['week', 'By week'], ['day', 'By day']].map(([v, label]) => h('button', { type: 'button', 'data-mode': v, 'aria-pressed': String(v === mode), onclick: () => {
+    mode = v; store(modeKey, v);
+    modeBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    refresh(true);
+  } }, label)));
+
+  function refresh(redraw) {
+    const m = model();
+    sub.textContent = mode === 'week' ? 'Average weight per week, Monday to Sunday' : 'Average weight per day';
+    legend.replaceChildren(...(m.series.length > 1 ? m.series.map(x => h('span', {}, h('i', { class: `key ${x.cls}` }), x.name)) : []));
+    legend.hidden = m.series.length < 2;
+    tableWrap.replaceChildren(setTable(m, e.name));
+    // how far each line has moved, first point to last
+    trend.replaceChildren(...m.series.filter(x => x.cls !== 's0' && x.pts.length > 1).map(x => {
+      const f = x.pts[0], l = x.pts[x.pts.length - 1], d = l.avg - f.avg;
+      const sign = Math.abs(d) < 0.05 ? 'no change' : `${d > 0 ? '+' : '−'}${numText(Number(Math.abs(d).toFixed(1)))} kg`;
+      return h('li', {}, h('i', { class: `key ${x.cls}` }), h('span', {}, h('b', {}, m.series.length > 1 ? `${x.name}: ` : ''), `${kg(f.avg)} → ${kg(l.avg)} kg (${sign}) since ${mode === 'week' ? 'the week of ' : ''}${shortDate(f.t)}`));
+    }));
+    const points = Math.max(...m.series.map(x => x.pts.length));
+    foot.textContent = (mode === 'week'
+      ? `Each point is the mean of ${m.series.length > 1 ? 'that hand’s' : 'the'} set weights over the week, so 30, 35 and 40 kg plots as 35 kg.`
+      : 'Each point is the mean of that day’s set weights, so 30, 35 and 40 kg plots as 35 kg.')
+      + (points > 1 ? ' Tap a point to see its sets.' : ` Log another ${mode === 'week' ? 'week' : 'day'} to see a trend. Tap the point to see its sets.`)
+      + (m.series.length > 1 ? ' A higher line is a stronger hand.' : '');
+    if (redraw && chart) chart.redraw();
+  }
+  refresh(false);
+  const body = h('div', { class: 'setchart-body' }, modeBox, sub, legend, box, tableWrap, swap, trend, foot);
+  const drop = dropdown(`chart:${e.id}`, 'Progress chart', plural(entries.filter(x => x.load != null).length, 'set', 'sets'), body);
+  chart = mountSetChart(box, model);
+  return h('div', { class: 'setchart' }, drop);
 }
 
 /* Weight and time you can edit, a timer that uses that time, and the sets you logged before. `track: true` logs weight and
@@ -1375,11 +1452,14 @@ function trackPanel(key, e) {
     h('span', { class: 'rt' }, setNo(x) + (x.hand ? `${x.hand}: ` : '') + what(x)),
     h('span', { class: 'rm' }, fmt(x.date)),
     Log.confirmButton('Remove', 'Tap again to remove', () => Log.submit([{ id: opId(), op: 'deleteSetLog', at: localISO(), target: x.id }])));
+  /* the saved sets sit in a dropdown, so a long history does not fill the screen */
   const hist = h('div', { class: 'tlog' });
   if (!rows.length) hist.append(h('p', { class: 'hint' }, 'No sets saved yet. Each one you save shows up here with its date.'));
   else {
-    hist.append(h('h4', {}, 'Previous sets'), h('ul', { class: 'recent' }, rows.slice(0, 5).map(item)));
-    if (rows.length > 5) hist.append(h('details', { class: 'fold' }, h('summary', {}, `Earlier sets (${rows.length - 5})`), h('ul', { class: 'recent' }, rows.slice(5).map(item))));
+    const doneToday = todayIds.length;
+    hist.append(dropdown(`hist:${e.id}`, `Previous sets (${rows.length})`, doneToday ? `${doneToday} today` : `last ${fmt(rows[0].date)}`,
+      h('ul', { class: 'recent' }, rows.slice(0, 5).map(item)),
+      rows.length > 5 ? h('details', { class: 'fold' }, h('summary', {}, `Earlier sets (${rows.length - 5})`), h('ul', { class: 'recent' }, rows.slice(5).map(item))) : null));
   }
   return h('div', { class: 'track' },
     handBox,
@@ -1389,7 +1469,8 @@ function trackPanel(key, e) {
         ? h('label', { class: 'f' }, h('span', { class: 'f-l' }, 'Reps'), rIn)
         : h('label', { class: 'f' }, h('span', { class: 'f-l' }, 'Time (seconds)'), sIn)),
     h('div', { class: repsMode ? 'track-actions one' : 'track-actions' }, ...(repsMode ? [save] : [start, save])), err, hist,
-    repsMode ? setChartBlock(e, (data.setLog || []).filter(x => x.exercise === e.id && x.date <= today)) : null);
+    /* weight over time for anything logged with a weight, except where the weight is help (less help is stronger) */
+    repsMode || !e.loadLabel ? setChartBlock(e, (data.setLog || []).filter(x => x.exercise === e.id && x.date <= today)) : null);
 }
 
 function exerciseBody(key, e, parent, part) {

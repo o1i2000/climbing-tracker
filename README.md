@@ -59,6 +59,19 @@ Previous sets. The fields start from the last saved set, and unsaved typing is k
 browser so a re-render does not wipe it. Set `track: true` on any other exercise in `data.json` to switch it on there.
 Today's sets are numbered in the order you did them (Set 1, Set 2) and saving a set ticks the next dot.
 
+Previous sets and the progress chart sit in two dropdowns under the buttons, shut to begin with so a long history does not
+fill the screen. The Previous sets row says how many there are and the date of the last (or how many you did today). Each
+dropdown remembers whether it is open (`hist:<exercise id>`, `chart:<exercise id>`), so saving or removing a set does not
+close it.
+
+The progress chart (any tracked exercise that logs a weight, except ones whose weight is help from the pulley) plots the
+mean weight of the sets, with a By week / By day switch (remembered in `chartmode:<exercise id>`; exercises done one hand
+at a time start by week, the rest by day). A week runs Monday to Sunday. Exercises with `hands` get a line per hand, right
+in the same blue and left in the same orange as the 20mm chart, with a legend, a trend line under the chart for each hand
+(first point to last, with the change in kg) and a tooltip listing both hands for the tapped point. Sets saved before hands
+were recorded draw as a grey dashed line, or as a plain line if no set has a hand yet. A Show table button swaps the chart
+for the same numbers as a table.
+
 With `hands: ["Left", "Right"]` on a tracked exercise (Sloper rollers, the one-arm hangs) the panel has a Left / Right
 switch and each hand keeps its own weight: switching hands loads that hand's last saved weight (its typed-but-unsaved
 weight if there is one), and saving a set stores the `hand` with it. After a set the switch moves to the other hand, so
@@ -70,10 +83,9 @@ It is on for Weighted pullups, which is a variant of Main pull, and works on any
 that they start from your last set, so a pyramid such as 30, 35, 40 kg is one edit per set. Reps must be a whole number
 from 1 to 100 and weight 0 to 200 kg (0 is bodyweight).
 
-A `track: "reps"` exercise also gets a Show chart button under its history. The chart plots one point per day: the mean
-weight of that day's sets (sets with no weight are skipped), on a date axis. Tap a point, or use the left and right
-arrow keys, to see that day's sets in a tooltip, and Show table gives the same numbers as text. It stays closed
-until opened and remembers being open in `chart:<exercise id>` in the browser. Time-based trackers do not have it.
+A `track: "reps"` exercise (weighted pull-ups) has the same Progress chart dropdown. It starts by day and plots one point
+per day: the mean weight of that day's sets (sets with no weight are skipped), on a date axis. Tap a point, or use the left
+and right arrow keys, to see that day's sets in a tooltip.
 
 ## Stretching routine
 `workouts.Stretching` holds seven stretches (hip raises over a bottle, pigeon, weighted pancake, wrists, standing straight
