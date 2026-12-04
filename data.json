@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-04",
   "athlete": {
     "bodyweight": 71,
     "goal": "One-arm hang on the 20mm"
@@ -827,7 +827,7 @@
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
     }
   ],
-  "rev": 88,
+  "rev": 89,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -991,9 +991,9 @@
           "id": "p-iyt",
           "name": "I Y T shoulder raises",
           "sets": 5,
-          "reps": "15",
+          "reps": "10",
           "unit": "set",
-          "load": "6",
+          "load": null,
           "needsLoad": true,
           "how": "",
           "timers": []
