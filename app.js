@@ -235,6 +235,9 @@ function fillTokens(data, text, pct) {
     leftHelp: help(p.left * pct / 100), rightHelp: help(p.right * pct / 100), peakLeft: kg(p.left), peakRight: kg(p.right) };
   return text.replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
 }
+/* "6 hangs, 3 per hand": logged one hand at a time (`hands`), every saved hang is one set, so the sets are the total of both hands.
+   An exercise without `hands` (pinch lifts) keeps "5 × 5 per hand": each of its sets does both hands. */
+const perHandDose = (sets, reps, unit) => sets && /^\d+ per hand$/.test(String(reps || '').trim()) ? `${unitText(sets, unit || 'set')}, ${String(reps).trim()}` : null;
 /* the week's finger prescription, read from the f-rep and f-oah entries of the cycle week */
 function fingerLines(data, w) {
   const rep = w.rx && w.rx['f-rep'], oah = w.rx && w.rx['f-oah'], p = refPeak(data);
@@ -243,7 +246,7 @@ function fingerLines(data, w) {
     lines.push({ main: `At home, Tindeq repeaters: ${rep.sets} sets of ${rep.reps} at ${numText(rep.pct)}% of your peak`,
       sub: p ? `One hand at a time: left ${kg(p.left * rep.pct / 100)} kg, then right ${kg(p.right * rep.pct / 100)} kg. ${restOf(rep)}` : '' });
   }
-  if (oah) lines.push({ main: `At the gym, one-arm hangs on the pulley: ${oah.reps}, ${numText(oah.pct)}% of your peak`, sub: p ? fillTokens(data, 'Take off {leftHelp} on the left and {rightHelp} on the right.', oah.pct) : '' });
+  if (oah) lines.push({ main: `At the gym, one-arm hangs on the pulley: ${perHandDose(oah.sets, oah.reps, 'hang') || oah.reps}, ${numText(oah.pct)}% of your peak`, sub: p ? fillTokens(data, 'Take off {leftHelp} on the left and {rightHelp} on the right.', oah.pct) : '' });
   return { lines, from: p && p.from, p, note: w.fingerNote };
 }
 const restOf = r => { const m = /(\d+) s between sets/.exec(r.note || ''); return m ? `${m[1]} s between sets.` : ''; };
@@ -1479,7 +1482,7 @@ function exerciseBody(key, e, parent, part) {
   let done = setsDone(today, e);
   const unit = e.unit || 'set';
   const out = [];
-  const dose = e.sets && e.reps ? `${e.sets} × ${e.reps}` + (e.hold ? `, ${e.hold} s hold` : '') : (e.sets && e.hold ? `${e.sets} × ${e.hold} s hold` : null);
+  const dose = e.sets && e.reps ? ((e.hands && perHandDose(e.sets, e.reps, unit)) || `${e.sets} × ${e.reps}`) + (e.hold ? `, ${e.hold} s hold` : '') : (e.sets && e.hold ? `${e.sets} × ${e.hold} s hold` : null);
   out.push(dose
     ? h('p', { class: 'dose' }, dose)
     : h('p', { class: 'dose unset' }, 'Sets and reps not set yet'));

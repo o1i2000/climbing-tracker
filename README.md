@@ -76,6 +76,8 @@ With `hands: ["Left", "Right"]` on a tracked exercise (Sloper rollers, the one-a
 switch and each hand keeps its own weight: switching hands loads that hand's last saved weight (its typed-but-unsaved
 weight if there is one), and saving a set stores the `hand` with it. After a set the switch moves to the other hand, so
 left and right alternate. Old sets without a hand are only used as the starting weight when a hand has none of its own.
+Because each saved set is one hang by one hand, `sets` is the total for both hands. An exercise with `hands` and reps written
+as "3 per hand" is shown as "6 hangs, 3 per hand" (the word comes from its `unit`), and the dots count "of 6 hangs".
 
 `track: "reps"` logs weight and reps for each set instead of time (no timer), so every set can use a different weight.
 It is on for Weighted pullups, which is a variant of Main pull, and works on any variant. Entries gain `reps`
