@@ -397,7 +397,14 @@ details.fold.drop > summary::after { margin-left: 10px; margin-right: 4px; }
 .wk.now { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .wk.deload { border-style: dashed; }
 .wk[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--s1); }
+.wk { position: relative; }
+.wk.rep::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .75; }
 .wk-legend { margin-top: 8px; }
+.rp-act { margin-top: 14px; }
+.rp-act .sub { margin-top: 6px; }
+.rp-act .btn[disabled] { opacity: .45; }
+.rp-list { margin-top: 14px; border-top: 1px solid var(--grid); }
+.rp-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--grid); }
 .cy-aim { margin-top: 12px; font-size: 17px; line-height: 1.4; }
 .cy-back { margin-top: 10px; }
 .cy-sess { margin-top: 14px; border-top: 1px solid var(--grid); }
@@ -430,3 +437,10 @@ details.why > p { font-size: 14px; color: var(--ink-2); max-width: 60ch; }
 .cyc-line b { color: var(--ink); }
 
 .track .chips.hand { margin-bottom: 12px; }
+
+.bl-status { margin-top: 6px; }
+.bl-load { margin-top: 10px; font-weight: 650; font-size: 14px; }
+.bl-res { margin-top: 10px; font-size: 14px; }
+.section .drop .btn { margin: 12px 0 14px; }
+.drop .dm { flex: none; white-space: nowrap; }
+details.fold.drop > summary + * { margin-top: 6px; }

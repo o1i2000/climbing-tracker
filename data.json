@@ -750,7 +750,7 @@
   "plan": [
     {
       "session": "Finger",
-      "what": "Tindeq repeaters on the 20mm at home, one hand at a time (they stand in for pick-ups), or one-arm hangs on the gym pulley when you can, then one max pull on each hand. The Cycle tab sets the level each week.",
+      "what": "Tindeq repeaters on the 20mm at home, one hand at a time (they stand in for pick-ups), or one-arm hangs on the gym pulley when you can. At the gym you can also add the open hand drag. Finish with one max pull on each hand. The Cycle tab sets the level each week.",
       "load": "Fingers: high",
       "spacing": "At least 2 days from Board; same day as Pull"
     },
@@ -768,7 +768,7 @@
     },
     {
       "session": "Weakness",
-      "what": "Gym strengthening for your weak spots: heel hook floor raises, ring face pulls, open hand drag, shoulder Y's to I's, plus pinch block lifts and sloper rollers when you have the kit. The cycle sets the sets each week.",
+      "what": "Strengthening for your weak spots, all doable at home: heel hook floor raises, ring face pulls, shoulder Y's to I's, plus pinch block lifts when you have the block. The cycle sets the sets each week.",
       "load": "Low",
       "spacing": "Light day: best the day after a heavy session"
     },
@@ -851,11 +851,11 @@
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
     }
   ],
-  "rev": 104,
+  "rev": 105,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
-      "intro": "A gym strengthening session for the weak spots climbing does not fix by itself: pinch, heel hooks, shoulders and open-hand grip. Do the exercises in this order and tick each set as you finish it.",
+      "intro": "A light strengthening session you can do at home, for the weak spots climbing does not fix by itself: pinch, heel hooks and shoulders. Do the exercises in this order and tick each set as you finish it.",
       "exercises": [
         {
           "id": "w-pinch",
@@ -904,26 +904,6 @@
           ]
         },
         {
-          "id": "w-drag",
-          "name": "Open hand drag",
-          "sets": 8,
-          "reps": "10 s on the 18mm",
-          "unit": "hang",
-          "load": null,
-          "how": "One 10 second hang at a time.",
-          "timers": [
-            {
-              "label": "Hang",
-              "s": 10,
-              "work": true
-            },
-            {
-              "label": "Rest between hangs",
-              "s": 120
-            }
-          ]
-        },
-        {
           "id": "w-yi",
           "name": "Shoulder Y's to I's",
           "sets": 4,
@@ -932,23 +912,6 @@
           "load": "1kg",
           "how": "Lie face down with your arms lifted off the floor. Start with your arms straight, then bring them to your sides with the elbows bent at a right angle.",
           "timers": []
-        },
-        {
-          "id": "w-sloper",
-          "name": "Sloper rollers",
-          "sets": 10,
-          "reps": "1 each way, 5 per hand",
-          "unit": "set",
-          "load": null,
-          "how": "Weighted roller on a rope, one hand at a time, left first. Spin it both ways so you train open grip and closed grip. Pick the hand, then set its weight: each hand remembers its own, so the left can stay lighter.",
-          "timers": [],
-          "needsLoad": false,
-          "track": true,
-          "optional": true,
-          "hands": [
-            "Left",
-            "Right"
-          ]
         }
       ]
     },
@@ -1109,7 +1072,7 @@
     },
     "Finger": {
       "title": "Finger session",
-      "intro": "Pick home or gym, then finish with one max pull. Logging this does not tick Pull.",
+      "intro": "Pick home or gym. At the gym you can add the open hand drag. Finish with one max pull. Logging this does not tick Pull.",
       "exercises": [
         {
           "id": "f-main",
@@ -1142,6 +1105,27 @@
               "loadLabel": "Help from the pulley (kg)"
             }
           ]
+        },
+        {
+          "id": "w-drag",
+          "name": "Open hand drag",
+          "sets": 8,
+          "reps": "10 s on the 18mm",
+          "unit": "hang",
+          "load": null,
+          "how": "Gym only, so it lives here and not in the Weakness session. One 10 second hang at a time, after the finger work and before the max pull. Skip it if your fingers feel tired.",
+          "timers": [
+            {
+              "label": "Hang",
+              "s": 10,
+              "work": true
+            },
+            {
+              "label": "Rest between hangs",
+              "s": 120
+            }
+          ],
+          "optional": true
         },
         {
           "id": "f-max",
@@ -1544,7 +1528,7 @@
     "name": "Cycle 1",
     "focus": "One-arm hang on the 20mm",
     "start": "2026-11-23",
-    "intro": "Seven weeks, then a benchmark week. Weeks 1 to 4 build, week 5 is a deload, weeks 6 and 7 push hardest, and week 8 repeats the tests from the start. The finger work leads: Tindeq repeaters at home (one-arm hangs on a pulley when you can get to the gym), then one max pull. Pull work continues alongside. Pinch and sloper goals start once you have the kit.",
+    "intro": "Seven weeks, then a benchmark week. Weeks 1 to 4 build, week 5 is a deload, weeks 6 and 7 push hardest, and week 8 repeats the tests from the start. The finger work leads: Tindeq repeaters at home (one-arm hangs on a pulley when you can get to the gym), then one max pull. Pull work continues alongside. The pinch goal starts once you have the block.",
     "phases": {
       "Build": "Steady progression. Controlled pulls, clean reps, and weights that go up only when the last session was clean.",
       "Deload": "About half the sets, lighter weights and no hard tries. Fingers and shoulders catch up, so the next block is stronger.",
@@ -1560,7 +1544,7 @@
         "sessions": {
           "Board": "Give each of your two projects, Raclette and Max Repel (both 7b+/V8 at 45°), a few tries while fresh. Then work the Proj 35 list: Me And God Got Beef, Be a supple leopard, Tunnel Music and Instrumentation are left. Log the tries.",
           "Pull": "Weighted pullups first, then rotator cuff rows and I Y T. Optional baseline, if your shoulders are happy: after the pullups, hold a one-arm lock-off on each side and log the seconds. Skip it if it bothers your shoulders; the weighted pullups are the main measure.",
-          "Weakness": "Heel hook raises, ring face pulls, open hand drag and Y's to I's. Pinch lifts and sloper rollers wait until you have the kit. When you are next at the Beastmaker, do the timed sloper hang once as a baseline."
+          "Weakness": "Heel hook raises, ring face pulls and Y's to I's. Pinch lifts wait until you have the block."
         },
         "rx": {
           "p-pullups": {
@@ -1592,7 +1576,7 @@
         "sessions": {
           "Board": "Proj 35: the 7a and 7a+ climbs left. Keep a few tries on Raclette or Max Repel at the end if your skin is good.",
           "Pull": "Weighted pullups: +2.5 kg if every rep landed last week. Then rotator cuff rows and I Y T.",
-          "Weakness": "Heel hook raises, ring face pulls, open hand drag and Y's to I's. Pinch lifts and sloper rollers if you have the kit."
+          "Weakness": "Heel hook raises, ring face pulls and Y's to I's. Pinch lifts if you have the block."
         },
         "rx": {
           "p-pullups": {
@@ -1721,7 +1705,7 @@
         "sessions": {
           "Board": "Raclette and Max Repel with limited, rested tries, then what is left of Proj 35 and Tension 1.",
           "Pull": "Weighted pullups, 4 sets of 3 and heavy. Then rotator cuff rows and I Y T.",
-          "Weakness": "Same exercises as week 2. Pinch lifts and sloper rollers if you have the kit."
+          "Weakness": "Same exercises as week 2. Pinch lifts if you have the block."
         },
         "rx": {
           "p-pullups": {
@@ -1785,12 +1769,13 @@
         "sessions": {
           "Board": "Day 3: Proj 35 and Tension 1, then Raclette and Max Repel, fresh and rested.",
           "Pull": "Day 2: weighted pullups (+35 kg for 3 reps) and a one-arm lock-off hold on each side.",
-          "Weakness": "Pinch block max once your block is back, and the timed sloper hang."
+          "Weakness": "Pinch block max once your block is back."
         },
         "tests": [
           "Day 1: Tindeq 20mm max pull on each hand, left first, then one-arm hang attempts if you can reach the pulley. Pinch block max if your block is back.",
-          "Day 2: weighted pullups and one-arm lock-offs. The timed sloper hang.",
-          "Day 3: Board. Proj 35, Tension 1 and your two projects."
+          "Day 2: weighted pullups and one-arm lock-offs.",
+          "Day 3: Board. Proj 35, Tension 1 and your two projects.",
+          "Also retest the four baseline tests: two-arm hang, 60% repeaters, forward bend and pancake. Spread them out as you did the first time."
         ],
         "rx": {}
       }
@@ -1841,16 +1826,6 @@
         "metric": "pinch",
         "why": "One-hand pinch block max on the Tindeq. There is no block right now. The first test after it is back is the baseline, and the target is 10% above it.",
         "targetPct": 10
-      },
-      {
-        "id": "g-sloper",
-        "name": "Sloper strength",
-        "metric": "benchGain",
-        "bench": [
-          "b-sloper"
-        ],
-        "targetPct": 20,
-        "why": "Timed dead hang on the Beastmaker 2000 sloper, same sloper and warm-up each time. Test in week 1 and again in week 8; the target is 20% longer than the first hang."
       },
       {
         "id": "g-t1",
@@ -1934,13 +1909,45 @@
         "goal": "g-pull"
       },
       {
-        "id": "b-sloper",
-        "name": "Sloper dead hang, Beastmaker 2000",
-        "unit": "s",
-        "how": "Both hands, bodyweight, same sloper and same warm-up each time. Log the longest hold in seconds.",
-        "goal": "g-sloper"
+        "id": "b-bl-hang",
+        "group": "baseline",
+        "name": "Finger strength: two-arm hang",
+        "unit": "kg",
+        "pctBodyweight": true,
+        "better": "up",
+        "label": "Added weight (kg), negative if you needed help",
+        "how": "Both hands, half crimp, 20mm edge. Warm up well, then hang 7 seconds with weight added, resting 2 minutes between hangs. Add weight each time, 4 to 8 hangs in all. The heaviest weight you hold for a full 7 seconds is your score. The test shows it as a percentage of your bodyweight."
+      },
+      {
+        "id": "b-bl-rep",
+        "group": "baseline",
+        "name": "Power endurance: 60% repeaters",
+        "unit": "reps",
+        "noun": "hang",
+        "better": "up",
+        "label": "Full 7 second hangs completed",
+        "how": "Same edge and grip, both hands. Use 60% of your two-arm total from the hang test, so do that test first. Hang 7 seconds, rest 3 seconds, and repeat until you cannot finish a full 7 seconds. Log how many full hangs you completed."
+      },
+      {
+        "id": "b-bl-bend",
+        "group": "baseline",
+        "name": "Flexibility: forward bend",
+        "unit": "cm",
+        "better": "down",
+        "label": "Fingertips against the step top (cm), negative if below",
+        "how": "Stand on a step with your feet together and knees straight. Fold forward and reach down slowly, without bouncing. Measure your fingertips against the top of the step: positive centimetres if they stop above it, negative if they reach below it. Lower is better."
+      },
+      {
+        "id": "b-bl-pancake",
+        "group": "baseline",
+        "name": "Flexibility: pancake",
+        "unit": "cm",
+        "better": "down",
+        "label": "Chest to floor gap (cm), 0 if it touches",
+        "how": "Sit with your legs as wide as is comfortable, knees and toes pointing up. Fold forward with a long back, leading with the chest. Measure the gap from your chest to the floor, 0 if it touches. Lower is better. Prop up your phone to photograph it from the side."
       }
-    ]
+    ],
+    "baselineIntro": "Four tests from the Lattice assessment, so you can see whether you are getting better. Do each once as your baseline, then again in the benchmark week. Test rested and warm, at the same time of day, with the same kit. Keep them apart: do the hang test on a Finger day instead of the repeaters, the repeater test on the next Finger day, and the two stretches at the end of a stretching session."
   },
   "benchLog": []
 }

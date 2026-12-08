@@ -88,6 +88,10 @@ function applyOp(d, op) {
     if (!d.benchLog.some(x => x.id === op.id)) d.benchLog.push({ ...op.entry, id: op.id });
   } else if (op.op === 'deleteBench') {
     d.benchLog = (d.benchLog || []).filter(x => x.id !== op.target);
+  } else if (op.op === 'addRepeat') {
+    if (d.cycle) d.cycle.repeats = [...new Set([...(d.cycle.repeats || []), op.week])].sort();
+  } else if (op.op === 'deleteRepeat') {
+    if (d.cycle) d.cycle.repeats = (d.cycle.repeats || []).filter(x => x !== op.week);
   }
   if (op.at && op.at > (d.updated || '')) d.updated = op.at;
   return d;
@@ -107,6 +111,8 @@ const describe = op => ({
   deleteSetLog: () => 'remove a logged set',
   addBench: () => 'log a benchmark result',
   deleteBench: () => 'remove a benchmark result',
+  addRepeat: () => 'repeat a week',
+  deleteRepeat: () => 'undo a repeated week',
 }[op.op] || (() => op.op))();
 
 /* ---------- data held on this phone ---------- */
@@ -513,35 +519,44 @@ function importResult(res, close) {
 }
 
 /* ---------- Benchmark results (data.cycle.benchmarks, saved in data.benchLog) ---------- */
+/* Units a benchmark can have. Anything else is a climb that you name when you log it. */
+const BENCH_UNITS = {
+  s: { label: 'Longest hold (seconds)', ph: 'seconds', min: 0, max: 600, step: '0.5', text: v => `${one(v)} s` },
+  kg: { label: 'Added weight (kg)', ph: 'kg', min: -60, max: 200, step: '0.5', text: v => `${one(v)} kg` },
+  reps: { label: 'Number completed', ph: 'e.g. 12', min: 0, max: 200, step: '1', text: v => String(v) },
+  cm: { label: 'Distance (cm)', ph: 'cm', min: -60, max: 150, step: '0.5', text: v => `${one(v)} cm` },
+};
 function benchSheet({ bench, today }) {
-  const numeric = bench.unit === 's';
+  const u = BENCH_UNITS[bench.unit], numeric = !!u;
   sheet(bench.name, close => {
     const date = h('input', { type: 'date', value: today });
-    const value = numeric ? h('input', { type: 'number', min: '0', max: '600', step: '0.5', inputmode: 'decimal', placeholder: 'seconds' }) : null;
+    const value = numeric ? h('input', { type: 'number', min: String(u.min), max: String(u.max), step: u.step, inputmode: u.min < 0 ? 'text' : 'decimal', placeholder: u.ph }) : null;
     const note = h('input', { type: 'text', maxlength: '80', autocomplete: 'off', placeholder: numeric ? 'Optional' : 'Name of the climb' });
     const err = errBox();
     const mine = (current().benchLog || []).filter(x => x.bench === bench.id).sort((a, b) => b.date.localeCompare(a.date));
     const root = h('div', {},
       bench.how ? h('p', { class: 'f-h', style: 'margin-top:0' }, bench.how) : null,
       field('Date', date),
-      numeric ? field('Longest hold (seconds)', value) : null,
+      numeric ? field(bench.label || u.label, value) : null,
       field(numeric ? 'Note' : 'Climb', note),
       err, saveNote(),
       h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn primary block', onclick: () => {
         if (!date.value) return showErr(err, 'Pick a date.');
         let v = null;
         if (numeric) {
-          v = parseFloat(value.value);
-          if (!isFinite(v) || v < 0 || v > 600) return showErr(err, 'Enter the hold in seconds, from 0 to 600.');
+          v = parseFloat(String(value.value).replace(',', '.'));
+          if (!isFinite(v) || v < u.min || v > u.max) return showErr(err, `Enter a number from ${u.min} to ${u.max}.`);
         } else if (!note.value.trim()) return showErr(err, 'Enter the name of the climb.');
+        const entry = { date: date.value, bench: bench.id, value: v, note: note.value.trim() };
+        if (bench.pctBodyweight) entry.bw = (current().athlete || {}).bodyweight; // kept so the percentage never shifts when your weight does
         close();
-        submit([{ id: uid(), op: 'addBench', at: isoToday(), entry: { date: date.value, bench: bench.id, value: v, note: note.value.trim() } }]);
+        submit([{ id: uid(), op: 'addBench', at: isoToday(), entry }]);
       } }, 'Save this result')));
     if (mine.length) {
       const list = h('ul', { class: 'recent' });
       for (const x of mine.slice(0, 5)) {
         list.append(h('li', {},
-          h('span', { class: 'rt' }, fmtLong(x.date) + (x.value != null ? `: ${one(x.value)} s` : '')),
+          h('span', { class: 'rt' }, fmtLong(x.date) + (x.value != null && numeric ? `: ${u.text(x.value)}` : '')),
           x.note ? h('span', { class: 'rm' }, x.note) : null,
           confirmButton('Remove', 'Tap again to remove', () => { close(); submit([{ id: uid(), op: 'deleteBench', at: isoToday(), target: x.id }]); })));
       }

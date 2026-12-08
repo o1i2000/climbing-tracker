@@ -52,7 +52,7 @@ prefilled with the variant name so the next visit can show what was done last.
   latest `auto` session of that type from the last 7 days. Logging a session by hand still works as before.
 
 ## Weight and time tracking
-An exercise with `track: true` (currently Sloper rollers) shows editable Weight (kg) and Time (seconds) fields, a
+An exercise with `track: true` (currently the one-arm hangs) shows editable Weight (kg) and Time (seconds) fields, a
 Start timer button that counts down the entered time, and Save this set. Saved sets live in `setLog[]`
 (`{id, date, session, exercise, name, load, seconds}`, ops `addSetLog` / `deleteSetLog`) and appear newest first under
 Previous sets. The fields start from the last saved set, and unsaved typing is kept in `track:<exercise id>` in the
@@ -72,7 +72,7 @@ in the same blue and left in the same orange as the 20mm chart, with a legend, a
 were recorded draw as a grey dashed line, or as a plain line if no set has a hand yet. A Show table button swaps the chart
 for the same numbers as a table.
 
-With `hands: ["Left", "Right"]` on a tracked exercise (Sloper rollers, the one-arm hangs) the panel has a Left / Right
+With `hands: ["Left", "Right"]` on a tracked exercise (the one-arm hangs; Sloper rollers used it until they left the plan) the panel has a Left / Right
 switch and each hand keeps its own weight: switching hands loads that hand's last saved weight (its typed-but-unsaved
 weight if there is one), and saving a set stores the `hand` with it. After a set the switch moves to the other hand, so
 left and right alternate. Old sets without a hand are only used as the starting weight when a hand has none of its own.
@@ -138,13 +138,19 @@ sheet have the same scroll width as the screen.
 - Finger targets come from `rx['f-rep']` (Tindeq repeaters at home) and `rx['f-oah']` (one-arm hangs on the gym pulley). `rx.pct` is a percentage of the highest of the last three 20mm Tindeq tests, so one bad day cannot lower the targets, and a new max pull changes next week's numbers. For the one-arm hang the help from the pulley is worked out from `athlete.bodyweight`.
 - Notes in `rx` can use `{pct}`, `{left}`, `{right}`, `{leftHelp}`, `{rightHelp}`, `{peakLeft}` and `{peakRight}`; they are filled in from those peaks.
 - `rx` maps an exercise id to this week's `sets`, `reps`, `load`, `hold` and a `note`. In Pull and Weakness the workout shows those instead of the usual numbers, with the note under the dose. Edit this exercise still changes the usual numbers (`workouts`), not the cycle's.
-- `scale` (the deload uses 0.5) halves the sets of every Pull and Weakness exercise that has no `rx.sets` of its own.
-- `goals[]` each have a `metric`: `peak` (best 20mm test since the start vs `target.right`/`target.left`), `pullup` (heaviest `p-pullups` set at `target.reps` or more), `pinch` (best Pinch block test; the first test in the cycle is the baseline, the target is `targetPct` above it, and with no test yet it shows that it is waiting for the block), `benchGain` (hold times logged as benchmarks, such as the timed Beastmaker sloper hang; the first result in the cycle is the baseline and the target is `targetPct` longer), `list` (sent count in `list`) and `bench` (a send logged for the benchmark). Progress is read from what is logged, so nothing is entered twice.
-- `benchmarks[]` are results typed in by hand (hold times in seconds, or the name of a climb). Each result is a row in `benchLog` (`id`, `date`, `bench`, `value`, `note`), added with the `addBench` op and removed with `deleteBench`.
+- `scale` (the deload uses 0.5) halves the sets of every Finger, Pull and Weakness exercise that has no `rx.sets` of its own.
+- `goals[]` each have a `metric`: `peak` (best 20mm test since the start vs `target.right`/`target.left`), `pullup` (heaviest `p-pullups` set at `target.reps` or more), `pinch` (best Pinch block test; the first test in the cycle is the baseline, the target is `targetPct` above it, and with no test yet it shows that it is waiting for the block), `list` (sent count in `list`) and `bench` (a send logged for the benchmark). Progress is read from what is logged, so nothing is entered twice.
+- `benchmarks[]` are results typed in by hand. `unit` is `s` (a hold in seconds), `kg` (added weight, negative for help; `pctBodyweight: true` also shows it as a percentage of bodyweight), `reps` (a count, `noun` names it), `cm`, or anything else for the name of a climb. `better` is `up` or `down` and decides whether a change reads as better. Each result is a row in `benchLog` (`id`, `date`, `bench`, `value`, `note`, and `bw` for `pctBodyweight` tests so the percentage does not move when your weight does), added with the `addBench` op and removed with `deleteBench`. The sloper hang benchmark and goal were removed when sloper work left the plan; goals of `metric: "benchGain"` no longer exist.
+
+### Repeat a week
+`cycle.repeats` is a list of Mondays, each one a calendar week that runs the previous plan week again. `cycleSlots(c)` turns it into the real calendar: every Monday-to-Sunday week, and which plan week it runs. Every week after a repeat moves back seven days, including the deload and the benchmark week, and `cycleInfo` and `weekSpan` follow, so the strip, hero, home card, workout line, finger targets and the benchmark dates all shift together. The data from `cycle.start` still counts for the goals, whatever the repeats. The Repeat a week section on the Cycle tab has two buttons: **Repeat last week** makes the current calendar week a repeat of the previous plan week (use it on Monday when last week mostly did not happen), and **Do this week again next week** flags next Monday. Repeats can be stacked. Coming and current repeats have an Undo button; finished ones do not, so the current week cannot shift by accident. Ops: `addRepeat` and `deleteRepeat` (`{week: "2026-12-14"}`), both safe to apply twice.
+
+### Baseline tests
+`benchmarks[]` with `group: "baseline"` are the four tests from the Lattice assessment: the two-arm 7 s hang on the 20mm (added weight, shown as % of bodyweight), 60% repeaters (full 7 s hangs; the load is worked out from the latest hang result), forward bend and pancake (cm, lower is better). They show in a Baseline tests section on the Cycle tab, one dropdown each with the protocol, first result to latest and the change, plus the retest date (the benchmark week, which moves if you repeat a week). The video had no transcript, so the protocols are written from Lattice's own pages; the two flexibility measures are chosen to need only a step, a ruler and a phone.
 
 ## Finger workout
 `workouts.Finger` mirrors how the finger session is actually done: "Finger work: pick one" is either Tindeq repeaters at home (`f-rep`: 4 sets of 5 reps, 3 s on, 4 s off, one hand at a time with 20 s between hands, 200 s between sets, which matches the "20mm training" routine in the Tindeq app and stands in for pick-ups) or one-arm hangs on the gym pulley (`f-oah`), then "One max pull" (`f-max`, `action: "tindeq-test"` adds a button that opens the Tindeq test sheet). The max pull is saved as a normal 20mm test, which is what sets the next targets.
 
 - `track: true` with `hands: ["Left", "Right"]` logs each hang with the hand (left first; the next hang defaults to the other hand), and `loadLabel` renames the weight box, here "Help from the pulley (kg)". Hangs are saved as `setLog` rows with a `hand` field.
-- `optional: true` on an exercise means it can be ticked but never has to be: pinch lifts and sloper rollers are optional while there is no kit, so Weakness is done once the other four are ticked.
+- `optional: true` on an exercise means it can be ticked but never has to be: pinch lifts are optional while there is no block, so Weakness is done once heel hook raises, face pulls and Y's to I's are ticked. The open hand drag is also optional and lives in the Finger session (gym only); its id is still `w-drag` so earlier ticks stay linked.
 - Tension Board climbs are still logged in the Tension Board app and sent to Claude as screenshots; Claude adds them and ticks the lists.

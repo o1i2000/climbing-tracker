@@ -186,7 +186,24 @@ function recommend(data, today, readiness) {
 /* ---------- Cycle: weeks, phases, goals ---------- */
 const trainWeeks = c => c.weeks.filter(w => w.phase !== 'Benchmarks').length;
 const weekLabel = (c, w) => (w.phase === 'Benchmarks' ? 'Benchmark week' : `Week ${w.n} of ${trainWeeks(c)}`);
-const weekSpan = (c, idx) => ({ from: addDays(c.start, idx * 7), to: addDays(c.start, idx * 7 + 6) });
+/* The calendar, week by week. Each slot is one real Monday-to-Sunday week and says which plan week it runs.
+   `c.repeats` lists the Mondays that run the previous plan week again, so everything after them moves back seven days. */
+function cycleSlots(c) {
+  const reps = new Set(c.repeats || []), total = c.weeks.length, slots = [];
+  let plan = 0;
+  for (let k = 0; plan < total || reps.has(addDays(c.start, k * 7)); k++) {
+    const from = addDays(c.start, k * 7), repeat = reps.has(from) && k > 0 && slots.length > 0;
+    const idx = repeat ? slots[slots.length - 1].plan : plan++;
+    slots.push({ k, from, to: addDays(from, 6), plan: idx, repeat });
+    if (k > 200) break;
+  }
+  return slots;
+}
+/* the days a plan week covers: from its first real week to the end of its last one (longer than seven days when repeated) */
+function weekSpan(c, idx) {
+  const mine = cycleSlots(c).filter(x => x.plan === idx);
+  return mine.length ? { from: mine[0].from, to: mine[mine.length - 1].to, runs: mine.length } : { from: addDays(c.start, idx * 7), to: addDays(c.start, idx * 7 + 6), runs: 1 };
+}
 const clamp01 = v => Math.max(0, Math.min(1, v));
 const restText = s => (s % 60 === 0 ? `${s / 60} min` : `${s} s`);
 
@@ -194,11 +211,12 @@ const restText = s => (s % 60 === 0 ? `${s / 60} min` : `${s} s`);
 function cycleInfo(data, day) {
   const c = data.cycle;
   if (!c || !c.start || !c.weeks || !c.weeks.length) return null;
-  const off = diffDays(day, c.start), total = c.weeks.length;
-  if (off < 0) return { c, kind: 'before', days: -off, idx: 0, week: c.weeks[0] };
-  const idx = Math.floor(off / 7);
-  if (idx >= total) return { c, kind: 'after', idx: total - 1, week: c.weeks[total - 1], end: addDays(c.start, total * 7 - 1) };
-  return { c, kind: 'active', idx, week: c.weeks[idx], dayNo: (off % 7) + 1 };
+  const off = diffDays(day, c.start), slots = cycleSlots(c);
+  if (off < 0) return { c, kind: 'before', days: -off, idx: 0, week: c.weeks[0], slots };
+  const k = Math.floor(off / 7);
+  if (k >= slots.length) return { c, kind: 'after', idx: c.weeks.length - 1, week: c.weeks[c.weeks.length - 1], end: slots[slots.length - 1].to, slots };
+  const sl = slots[k];
+  return { c, kind: 'active', idx: sl.plan, week: c.weeks[sl.plan], dayNo: (off % 7) + 1, repeat: sl.repeat, cal: k, slot: sl, slots };
 }
 
 /* This week's numbers for an exercise: the cycle week can set sets, reps, load and hold, and a deload week
@@ -247,6 +265,11 @@ function fingerLines(data, w) {
       sub: p ? `One hand at a time: left ${kg(p.left * rep.pct / 100)} kg, then right ${kg(p.right * rep.pct / 100)} kg. ${restOf(rep)}` : '' });
   }
   if (oah) lines.push({ main: `At the gym, one-arm hangs on the pulley: ${perHandDose(oah.sets, oah.reps, 'hang') || oah.reps}, ${numText(oah.pct)}% of your peak`, sub: p ? fillTokens(data, 'Take off {leftHelp} on the left and {rightHelp} on the right.', oah.pct) : '' });
+  const drag = lines.length && data.workouts && data.workouts.Finger && data.workouts.Finger.exercises.find(e => e.id === 'w-drag');
+  if (drag) {
+    const sc = w.scale == null ? 1 : w.scale, sets = sc !== 1 ? Math.max(1, Math.ceil(drag.sets * sc)) : drag.sets;
+    lines.push({ main: `At the gym, open hand drag (optional): ${unitText(sets, drag.unit)} of ${drag.reps}`, sub: 'Add it before the max pull when your fingers feel fresh. It is not part of the home session.' });
+  }
   return { lines, from: p && p.from, p, note: w.fingerNote };
 }
 const restOf = r => { const m = /(\d+) s between sets/.exec(r.note || ''); return m ? `${m[1]} s between sets.` : ''; };
@@ -284,13 +307,6 @@ const GOAL_METRICS = {
       return bar({ label, cls, base, now: best, target, text: `${kg(best)} kg best this cycle`,
         baseText: `Start ${kg(base)} kg (${shortDate(toUTC(rows[0].date), true)})`, targetText: `Target ${kg(target)} kg` });
     });
-  },
-  benchGain(data, c, g) {
-    const got = g.bench.flatMap(id => benchEntries(data, id)).filter(x => inCycle(c, x.date) && x.value != null);
-    if (!got.length) return [{ note: 'No hang logged yet. Test it in week 1; the target is ' + g.targetPct + '% longer than that first hang.' }];
-    const base = got[0].value, target = base * (1 + g.targetPct / 100), best = Math.max(...got.map(x => x.value));
-    return [bar({ label: 'Timed sloper hang', cls: 'ink', base, now: best, target, text: `${numText(best)} s best this cycle`,
-      baseText: `Start ${numText(base)} s (${shortDate(toUTC(got[0].date), true)})`, targetText: `Target ${numText(Math.round(target * 10) / 10)} s` })];
   },
   list(data, c, g) {
     const l = data.lists.find(x => x.id === g.list);
@@ -352,7 +368,7 @@ function cycleCard(data, today) {
   const info = cycleInfo(data, today);
   if (!info) return null;
   const { c } = info;
-  const head = info.kind === 'before' ? `Starts ${fmt(c.start)}` : info.kind === 'after' ? 'Cycle finished' : `${weekLabel(c, info.week)}, ${info.week.phase}`;
+  const head = info.kind === 'before' ? `Starts ${fmt(c.start)}` : info.kind === 'after' ? 'Cycle finished' : `${weekLabel(c, info.week)}${info.repeat ? ' again' : ''}, ${info.week.phase}`;
   const line = info.kind === 'before' ? `In ${plural(info.days, 'day', 'days')}. Week 1: ${c.weeks[0].title}.`
     : info.kind === 'after' ? 'Check the goals and plan the next cycle.' : `${info.week.title}. ${info.week.aim}`;
   const open = () => go('cycle', true);
@@ -964,9 +980,10 @@ function weekStrip(info, sel, onPick) {
   c.weeks.forEach((w, i) => {
     const span = weekSpan(c, i);
     const state_ = info.kind === 'active' ? (i < info.idx ? 'past' : i === info.idx ? 'now' : 'next') : (info.kind === 'after' ? 'past' : 'next');
-    const label = `${weekLabel(c, w)}, ${w.phase}, ${fmt(span.from)} to ${fmt(span.to)}${state_ === 'now' ? ', this week' : ''}`;
+    const again = span.runs > 1;
+    const label = `${weekLabel(c, w)}, ${w.phase}, ${fmt(span.from)} to ${fmt(span.to)}${again ? ', repeated' : ''}${state_ === 'now' ? ', this week' : ''}`;
     strip.append(h('button', {
-      type: 'button', class: `wk ${state_} ${w.phase.toLowerCase()}`, 'aria-label': label, 'aria-pressed': String(i === sel),
+      type: 'button', class: `wk ${state_} ${w.phase.toLowerCase()}${again ? ' rep' : ''}`, 'aria-label': label, 'aria-pressed': String(i === sel),
       onclick: () => onPick(i),
     }, w.phase === 'Benchmarks' ? 'B' : String(w.n)));
   });
@@ -991,6 +1008,98 @@ function goalCard(data, c, g, today) {
   return card;
 }
 
+/* ---------- Baseline tests (cycle.benchmarks with group "baseline", results in data.benchLog) ---------- */
+/* a result in words: "135% of bodyweight", "12 hangs", "14 cm" */
+function baseText(b, x, data) {
+  if (!x || x.value == null) return '';
+  const v = x.value;
+  if (b.unit === 'kg') {
+    const bw = x.bw || data.athlete.bodyweight, pct = Math.round((bw + v) / bw * 100);
+    return `${pct}% of bodyweight (${v < 0 ? `${numText(-v)} kg of help` : `+${numText(v)} kg`})`;
+  }
+  if (b.unit === 'reps') return `${numText(v)} ${v === 1 ? (b.noun || 'rep') : (b.noun || 'rep') + 's'}`;
+  if (b.unit === 'cm') return `${numText(v)} cm`;
+  return `${numText(v)} s`;
+}
+/* the change between two results, as a reader would say it */
+function baseChange(b, first, last, data) {
+  const unitless = b.unit === 'kg' ? 'point of bodyweight' : b.unit === 'cm' ? 'cm' : (b.noun || 'rep');
+  const val = x => (b.unit === 'kg' ? Math.round(((x.bw || data.athlete.bodyweight) + x.value) / (x.bw || data.athlete.bodyweight) * 100) : x.value);
+  const d = Math.round((val(last) - val(first)) * 10) / 10;
+  if (d === 0) return 'No change since the first test';
+  const better = b.better === 'down' ? d < 0 : d > 0;
+  const n = Math.abs(d), w = b.unit === 'kg' ? (n === 1 ? unitless : 'points of bodyweight') : b.unit === 'cm' ? 'cm' : (n === 1 ? unitless : unitless + 's');
+  return `${better ? 'Better' : 'Down'} by ${numText(n)} ${w} since the first test`;
+}
+function baselineSection(data, c, today) {
+  const tests = (c.benchmarks || []).filter(b => b.group === 'baseline');
+  if (!tests.length) return null;
+  const done = tests.filter(b => benchEntries(data, b.id).length).length;
+  const bi = c.weeks.findIndex(w => w.phase === 'Benchmarks');
+  const span = bi >= 0 ? weekSpan(c, bi) : null;
+  const retest = !span ? '' : today < span.from ? `Test again in the benchmark week, from ${fmt(span.from)}.` : today <= span.to ? 'Benchmark week: test again this week.' : 'The benchmark week has passed: test again now.';
+  const sec = section('Baseline tests', null,
+    h('p', { class: 'sub' }, c.baselineIntro || 'Test once now and again in the benchmark week.'),
+    h('p', { class: 'sub bl-status' }, `${done} of ${tests.length} tested. ${retest}`.trim()));
+  for (const b of tests) {
+    const got = benchEntries(data, b.id).filter(x => x.value != null), first = got[0], last = got[got.length - 1];
+    const meta = last ? baseText(b, last, data).replace(/ of bodyweight \(.*\)$/, '').replace(/ \(.*\)$/, '') : 'Not tested';
+    const body = [h('p', { class: 'sub' }, b.how)];
+    if (b.id === 'b-bl-rep') {
+      const hang = benchEntries(data, 'b-bl-hang').filter(x => x.value != null).pop();
+      if (hang) {
+        const bw = hang.bw || data.athlete.bodyweight, total = bw + hang.value, load = total * 0.6, diff = load - bw;
+        const k1 = v => numText(Math.round(v * 10) / 10);
+        body.push(h('p', { class: 'bl-load' }, `Your load: 60% of ${k1(total)} kg is ${k1(load)} kg in total, which is ${diff >= 0 ? `${k1(diff)} kg added` : `${k1(-diff)} kg of help from the pulley or a band`}.`));
+      } else body.push(h('p', { class: 'sub' }, 'Do the two-arm hang first: this test uses 60% of that result.'));
+    }
+    if (got.length) {
+      body.push(h('p', { class: 'bl-res' }, got.length === 1
+        ? `First result: ${baseText(b, first, data)}, ${shortDate(toUTC(first.date), true)}`
+        : `${baseText(b, first, data)} → ${baseText(b, last, data)}. ${baseChange(b, first, last, data)}.`));
+    }
+    body.push(h('button', { type: 'button', class: 'btn quiet', 'aria-label': `Log a result for ${b.name}`, onclick: () => Log.benchSheet({ bench: b, today }) }, got.length ? 'Log a new result' : 'Log the first result'));
+    sec.append(dropdown('base:' + b.id, b.name, meta, ...body));
+  }
+  return sec;
+}
+
+/* Run a plan week again. The week is saved as a Monday in data.cycle.repeats; cycleSlots shifts everything after it. */
+function repeatSection(info, today) {
+  const { c, slots } = info;
+  const label = idx => weekLabel(c, c.weeks[idx]);
+  const sec = h('section', { class: 'section repeat' }, h('h2', {}, 'Repeat a week'),
+    h('p', { class: 'sub' }, 'Missed sessions or a busy week? Run a week again instead of skipping on. Every week after it, including the deload and the benchmark week, moves back seven days.'));
+  const add = (week, msg) => Log.submit([{ id: opId(), op: 'addRepeat', at: localISO(), week }], msg);
+  if (info.kind === 'active') {
+    const cur = info.slot, prev = info.cal > 0 ? slots[info.cal - 1] : null, nextMon = addDays(cur.from, 7);
+    const reps = new Set(c.repeats || []);
+    const act = (text, note, on) => h('div', { class: 'rp-act' },
+      h('button', { type: 'button', class: 'btn block', disabled: on ? null : 'disabled', onclick: on || (() => {}) }, text), h('p', { class: 'sub' }, note));
+    sec.append(act('Repeat last week',
+      cur.repeat ? 'This week is already a repeat.' : !prev ? 'There is no earlier week to repeat yet.'
+        : `This week becomes ${label(prev.plan)} again. Use it when last week mostly did not happen.`,
+      !cur.repeat && prev ? () => add(cur.from, `Done. This week is ${label(prev.plan)} again.`) : null));
+    sec.append(act('Do this week again next week',
+      reps.has(nextMon) ? 'Next week is already a repeat.' : `Next week runs ${label(cur.plan)} again, from ${fmt(nextMon)}.`,
+      !reps.has(nextMon) ? () => add(nextMon, `Done. ${label(cur.plan)} runs again from ${fmt(nextMon)}.`) : null));
+  } else if (info.kind === 'before') sec.append(h('p', { class: 'sub' }, `You can repeat a week once the cycle starts on ${fmt(c.start)}.`));
+  const made = slots.filter(x => x.repeat);
+  if (made.length) {
+    const list = h('ul', { class: 'rp-list' });
+    for (const x of made) {
+      const live = x.to >= today;
+      list.append(h('li', {}, h('span', {}, `${fmt(x.from)} to ${fmt(x.to)}: ${label(x.plan)} again`),
+        live ? Log.confirmButton('Undo', 'Tap again to undo', () => Log.submit([{ id: opId(), op: 'deleteRepeat', at: localISO(), week: x.from }])) : h('span', { class: 'muted' }, 'Done')));
+    }
+    const at = ph => { const i = c.weeks.findIndex(w => w.phase === ph); return i < 0 ? null : weekSpan(c, i).from; };
+    const dl = at('Deload'), bm = at('Benchmarks');
+    const moved = [dl ? `the deload to ${fmt(dl)}` : null, bm ? `the benchmark week to ${fmt(bm)}` : null].filter(Boolean).join(' and ');
+    sec.append(list, h('p', { class: 'sub' }, `${moved ? `That moves ${moved}. ` : ''}The cycle now ends ${fmt(slots[slots.length - 1].to)}.`));
+  }
+  return sec;
+}
+
 function renderCycle() {
   const { data, today } = state;
   const info = cycleInfo(data, today);
@@ -1002,21 +1111,22 @@ function renderCycle() {
   const here = info.kind === 'active' && sel === info.idx;
 
   const title = info.kind === 'before' ? `Starts ${fmt(c.start)}`
-    : info.kind === 'after' ? 'Cycle finished' : weekLabel(c, info.week);
+    : info.kind === 'after' ? 'Cycle finished' : weekLabel(c, info.week) + (info.repeat ? ' again' : '');
   const why = info.kind === 'before' ? `${plural(info.days, 'day', 'days')} to go. Week 1 is ${c.weeks[0].title.toLowerCase()}.`
     : info.kind === 'after' ? `The cycle ran to ${fmt(info.end)}. Check the goals below, then plan the next cycle.`
-    : `${info.week.phase} week, ${fmt(weekSpan(c, info.idx).from)} to ${fmt(weekSpan(c, info.idx).to)}.`;
+    : `${info.week.phase} week${info.repeat ? ', run a second time' : ''}, ${fmt(info.slot.from)} to ${fmt(info.slot.to)}.`;
   root.append(h('section', { class: 'hero' },
     h('p', { class: 'kicker' }, `${c.name}: ${c.focus}`),
     h('h1', { class: title.length > 12 ? 'hero-title long' : 'hero-title' }, title),
     h('p', { class: 'hero-why' }, why)));
   root.append(weekStrip(info, sel, i => { cycleSel = i === info.idx && info.kind === 'active' ? null : i; mount(); }));
-  root.append(h('p', { class: 'legend wk-legend' }, 'Tap a week to look at it. Dashed is the deload, B is benchmark week.'));
+  root.append(h('p', { class: 'legend wk-legend' }, 'Tap a week to look at it. Dashed is the deload, B is benchmark week.' + (c.weeks.some((x, i) => weekSpan(c, i).runs > 1) ? ' A dot marks a week you repeat.' : '')));
 
   // the selected week
   const sec = h('section', { class: 'section' },
     h('h2', {}, here ? `This week: ${w.title}` : `${weekLabel(c, w)}: ${w.title}`),
-    here ? null : h('p', { class: 'sub' }, `${w.phase}, ${fmt(span.from)} to ${fmt(span.to)}${info.kind === 'active' && sel < info.idx ? '. Already done.' : '.'}`));
+    here ? (info.repeat ? h('p', { class: 'sub' }, `You are running this week a second time. It first ran ${fmt(span.from)}.`) : null)
+      : h('p', { class: 'sub' }, `${w.phase}, ${fmt(span.from)} to ${fmt(span.to)}${span.runs > 1 ? ` (run ${span.runs} times)` : ''}${info.kind === 'active' && sel < info.idx ? '. Already done.' : '.'}`));
   if (!here && info.kind === 'active') sec.append(h('button', { type: 'button', class: 'btn quiet cy-back', onclick: () => { cycleSel = null; mount(); } }, 'Back to this week'));
   sec.append(h('p', { class: 'cy-aim' }, w.aim), h('p', { class: 'sub' }, c.phases[w.phase] || ''));
   const sess = h('ul', { class: 'cy-sess' });
@@ -1045,6 +1155,9 @@ function renderCycle() {
   sec.append(sess);
   if (w.scale && w.scale !== 1) sec.append(h('p', { class: 'sub' }, 'Deload: the sets of every Pull and Weakness exercise are cut to about half unless this week sets its own number.'));
   root.append(sec);
+  root.append(repeatSection(info, today));
+  const base = baselineSection(data, c, today);
+  if (base) root.append(base);
 
   // goals
   const goals = h('section', { class: 'section' }, h('h2', {}, 'Goals'),
@@ -1571,7 +1684,7 @@ function cycleLine(key) {
   const info = cycleInfo(state.data, state.today);
   if (!info || info.kind !== 'active' || !TRAIN.includes(key)) return null;
   const w = info.week, scaled = w.scale && w.scale !== 1;
-  return h('p', { class: 'cyc-line' }, h('b', {}, `${weekLabel(info.c, w)}, ${w.phase}. `),
+  return h('p', { class: 'cyc-line' }, h('b', {}, `${weekLabel(info.c, w)}${info.repeat ? ' again' : ''}, ${w.phase}. `),
     scaled ? 'Sets are cut to about half this week.' : 'This week’s sets and weights come from the cycle.');
 }
 
