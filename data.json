@@ -228,15 +228,6 @@
       "readiness": 1,
       "details": "",
       "id": "omxdu7okf87b1e"
-    },
-    {
-      "date": "2026-12-09",
-      "type": "Weakness",
-      "title": "Weakness",
-      "readiness": null,
-      "details": "",
-      "auto": true,
-      "id": "omxgbm2adbg2ef"
     }
   ],
   "lists": [
@@ -860,7 +851,7 @@
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
     }
   ],
-  "rev": 109,
+  "rev": 110,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1262,13 +1253,6 @@
       "exercise": "w-yi",
       "name": "Shoulder Y's to I's",
       "id": "omxgbhp4ivq036"
-    },
-    {
-      "date": "2026-12-09",
-      "session": "Weakness",
-      "exercise": "w-heel",
-      "name": "Heel hook floor raises",
-      "id": "omxgbm2actoy3t"
     }
   ],
   "setLog": [
