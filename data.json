@@ -851,7 +851,7 @@
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
     }
   ],
-  "rev": 111,
+  "rev": 112,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1961,7 +1961,10 @@
         "how": "Sit with your legs as wide as is comfortable, knees and toes pointing up. Fold forward with a long back, leading with the chest. Measure the gap from your chest to the floor, 0 if it touches. Lower is better. Prop up your phone to photograph it from the side."
       }
     ],
-    "baselineIntro": "Four tests from the Lattice assessment, so you can see whether you are getting better. Do each once as your baseline, then again in the benchmark week. Test rested and warm, at the same time of day, with the same kit. Keep them apart: do the hang test on a Finger day instead of the repeaters, the repeater test on the next Finger day, and the two stretches at the end of a stretching session."
+    "baselineIntro": "Four tests from the Lattice assessment, so you can see whether you are getting better. Do each once as your baseline, then again in the benchmark week. Test rested and warm, at the same time of day, with the same kit. Keep them apart: do the hang test on a Finger day instead of the repeaters, the repeater test on the next Finger day, and the two stretches at the end of a stretching session.",
+    "repeats": [
+      "2026-12-07"
+    ]
   },
   "benchLog": []
 }
