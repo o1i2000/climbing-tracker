@@ -9,7 +9,7 @@
     "Board": 1,
     "Pull": 1,
     "Weakness": 1,
-    "Stretching": 3
+    "Stretching": 2
   },
   "sessions": [
     {
@@ -822,7 +822,7 @@
     },
     {
       "session": "Stretching",
-      "what": "Three 10–15 minute slots a week, on rest days or after sessions. Seven stretches: hip raises, pigeon, weighted pancake, wrists, toe touch, low lunge and side squats.",
+      "what": "Two 10–15 minute slots a week, on rest days or after sessions. The routine is yours to edit: remove or add stretches on its page.",
       "load": "Low",
       "spacing": "Any day; not counted as a session"
     }
@@ -893,7 +893,7 @@
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
     }
   ],
-  "rev": 133,
+  "rev": 134,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",

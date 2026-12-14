@@ -107,7 +107,7 @@ different changes it straight away.
 ## Ticking a stretch today
 On a Stretching exercise, `Mark done` (or the set dots when `sets` is set) ticks it for today. These ticks live in the
 browser under `done:<date>:<id>` and `fin:<date>:<id>`, so they reset on their own each day. The header shows
-`Today: n of 7 done` and `This week: n of 3 sessions logged`. When the last stretch is ticked, a Stretching session
+`Today: n of <stretches left in the routine> done` and `This week: n of <targets.Stretching> sessions logged`. When the last stretch is ticked, a Stretching session
 (`auto: true`) is logged for today, once a day; undoing a stretch removes it again. The app also refreshes its idea of
 today when it is reopened after midnight.
 
