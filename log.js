@@ -70,6 +70,9 @@ function applyOp(d, op) {
     const e = w && w.exercises.find(x => x.id === op.exercise);
     const t = e && (op.variant ? (e.variants || []).find(v => v.id === op.variant) : e);
     if (t) Object.assign(t, op.fields);
+  } else if (op.op === 'addExercise') {
+    const w = d.workouts && d.workouts[op.workout];
+    if (w && !w.exercises.some(x => x.id === op.exercise.id)) w.exercises.push({ ...op.exercise });
   } else if (op.op === 'addPart') {
     d.parts = d.parts || [];
     if (!d.parts.some(x => x.id === op.id || (x.session === op.part.session && x.exercise === op.part.exercise && x.date === op.part.date))) d.parts.push({ ...op.part, id: op.id });
@@ -104,7 +107,8 @@ const describe = op => ({
   setClimb: () => `${op.fields.sent === false ? 'unmark' : 'mark'} ${op.name}`,
   addClimb: () => `add climb ${op.climb.name}`,
   deleteClimb: () => `remove climb ${op.name}`,
-  setExercise: () => 'edit an exercise',
+  setExercise: () => (op.fields && 'removed' in op.fields ? (op.fields.removed ? 'remove an exercise' : 'put an exercise back') : 'edit an exercise'),
+  addExercise: () => `add ${op.exercise.name}`,
   addPart: () => `tick off ${op.part.name}`,
   deletePart: () => 'undo a tick',
   addSetLog: () => `log a set of ${op.entry.name}`,
@@ -610,7 +614,7 @@ function addClimbSheet({ list }) {
 }
 
 /* ---------- Edit an exercise ---------- */
-function exerciseSheet({ workout, exercise, variant }) {
+function exerciseSheet({ workout, exercise, variant, onRemove, noun = 'exercise' }) {
   const target = variant || exercise;
   sheet(target.name, close => {
     const sets = h('input', { type: 'number', min: '1', max: '30', step: '1', inputmode: 'numeric', placeholder: 'e.g. 4', value: target.sets == null ? '' : String(target.sets) });
@@ -639,7 +643,46 @@ function exerciseSheet({ workout, exercise, variant }) {
         }
         close();
         submit([{ id: uid(), op: 'setExercise', at: isoToday(), workout, exercise: exercise.id, variant: variant ? variant.id : undefined, fields }]);
-      } }, 'Save')));
+      } }, 'Save'),
+        onRemove ? h('div', { class: 'sheet-remove' },
+          h('p', { class: 'f-h' }, `Not doing this ${noun} any more? It moves to Removed at the bottom of the page, and you can put it back.`),
+          h('button', { type: 'button', class: 'btn quiet', onclick: () => { close(); onRemove(); } }, `Remove this ${noun}`)) : null));
+  });
+}
+
+/* ---------- Add an exercise to a workout ---------- */
+function addExerciseSheet({ workout, noun = 'exercise', taken = [], ticks }) {
+  sheet(`Add ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`, close => {
+    const name = h('input', { type: 'text', maxlength: '60', autocomplete: 'off', autocapitalize: 'sentences', placeholder: noun === 'stretch' ? 'e.g. Cat cow' : 'e.g. Reverse wrist curls' });
+    const sets = h('input', { type: 'number', min: '1', max: '30', step: '1', inputmode: 'numeric', value: '3' });
+    const reps = h('input', { type: 'text', maxlength: '40', autocomplete: 'off', placeholder: 'e.g. 10 each side' });
+    const hold = h('input', { type: 'number', min: '1', max: '600', step: '1', inputmode: 'numeric', placeholder: 'e.g. 30' });
+    const load = h('input', { type: 'text', maxlength: '40', autocomplete: 'off', placeholder: 'e.g. 12 kg' });
+    const how = h('textarea', { rows: '4', maxlength: '600', placeholder: 'How to do it, in a few lines' });
+    const opt = h('input', { type: 'checkbox', id: 'ae-opt' });
+    const err = errBox();
+    return h('div', {},
+      field('Name', name),
+      h('div', { class: 'pair' }, field('Sets', sets), field('Reps or time', reps)),
+      field('Hold time (seconds)', hold, 'Adds a timer button. Leave empty for no timer.'),
+      field('Weight', load, 'Leave empty if it is bodyweight.'),
+      field('Description', how),
+      ticks ? h('label', { class: 'check', for: 'ae-opt' }, opt, h('span', {}, 'Optional: it can be ticked but the session never waits for it')) : null,
+      err, saveNote(),
+      h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn primary block', onclick: () => {
+        const n = name.value.trim();
+        if (!n) return showErr(err, `Enter the name of the ${noun}.`);
+        if (taken.some(t => t.toLowerCase() === n.toLowerCase())) return showErr(err, `There is already a ${noun} with that name here. Put it back from Removed, or pick another name.`);
+        const sv = Number(sets.value);
+        if (!Number.isFinite(sv) || sv < 1 || sv > 30) return showErr(err, 'Sets must be from 1 to 30.');
+        const hv = hold.value.trim() === '' ? null : Number(hold.value);
+        if (hv != null && !(Number.isFinite(hv) && hv >= 1 && hv <= 600)) return showErr(err, 'The hold time must be from 1 to 600 seconds.');
+        const exercise = { id: 'x-' + uid(), name: n, sets: Math.round(sv), reps: reps.value.trim() || null, unit: 'set', load: load.value.trim() || null, how: how.value.trim(), timers: [] };
+        if (hv != null) exercise.hold = Math.round(hv);
+        if (ticks && opt.checked) exercise.optional = true;
+        close();
+        submit([{ id: uid(), op: 'addExercise', at: isoToday(), workout, exercise }], `Added ${n}.`);
+      } }, `Add ${noun}`)));
   });
 }
 
@@ -689,7 +732,7 @@ const api = {
   resolve, current, submit, flush, init,
   pendingCount: () => pending().length,
   hasToken: () => !!ls.get(KEY.token),
-  sessionSheet, testSheet, benchSheet, climbSheet, addClimbSheet, exerciseSheet, settingsCard, confirmButton, toast,
+  sessionSheet, testSheet, benchSheet, climbSheet, addClimbSheet, exerciseSheet, addExerciseSheet, settingsCard, confirmButton, toast,
   _parseTindeq: parseTindeq, _applyOp: applyOp,
 };
 api.uid = uid;

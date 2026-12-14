@@ -444,3 +444,12 @@ details.why > p { font-size: 14px; color: var(--ink-2); max-width: 60ch; }
 .section .drop .btn { margin: 12px 0 14px; }
 .drop .dm { flex: none; white-space: nowrap; }
 details.fold.drop > summary + * { margin-top: 6px; }
+
+.add-ex { margin-top: 18px; }
+.empty-ex { margin-top: 14px; }
+.gone { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+.gone-name { min-width: 0; overflow-wrap: anywhere; }
+.sheet-remove { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--grid); text-align: center; }
+.sheet-remove .btn { margin-top: 10px; }
+.check { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; font-size: 15px; line-height: 1.35; }
+.check input { margin-top: 3px; width: 20px; height: 20px; flex: none; }

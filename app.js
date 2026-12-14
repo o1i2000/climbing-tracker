@@ -60,12 +60,13 @@ const shortName = n => n.split(':')[0];
 const opId = () => Log.uid();
 
 /* Exercises ticked off on their own count for the week (last 7 days). Ticking all of them counts as the session. */
+const liveEx = w => w.exercises.filter(e => !e.removed); // exercises taken out of a workout stay in the data, marked removed
 function partsFor(data, key, day) {
   const w = data.workouts && data.workouts[key];
   if (!w || !TRAIN.includes(key)) return null;
   const rows = (data.parts || []).filter(p => p.session === key && p.date <= day && diffDays(day, p.date) < 7);
   const ids = new Set(rows.map(p => p.exercise));
-  const need = w.exercises.filter(e => !e.optional); // optional exercises can be ticked but are never required
+  const need = liveEx(w).filter(e => !e.optional); // optional exercises can be ticked but are never required
   const done = need.filter(e => ids.has(e.id));
   return { total: need.length, done: done.length, left: need.filter(e => !ids.has(e.id)), rows };
 }
@@ -73,14 +74,14 @@ function partsFor(data, key, day) {
 /* When the last required exercise of a workout is done, the workout is logged as a session for that day, so there is
    nothing left to log by hand. These sessions carry auto: true, which lets Undo take them back. */
 function autoSessionOp(data, key, day) {
-  const picked = data.workouts[key].exercises.filter(x => x.variants).map(x => chosenVariant(key, x).name);
+  const picked = liveEx(data.workouts[key]).filter(x => x.variants).map(x => chosenVariant(key, x).name);
   return { id: opId(), op: 'addSession', at: localISO(), session: {
     date: day, type: key, title: picked.length === 1 ? picked[0] : key, readiness: getReadiness(day), details: '', auto: true } };
 }
 /* Stretching has no weekly ticks: it is done when every stretch is finished today. Undoing one takes an automatic session back. */
-function autoDayOps(key) {
-  const { data, today } = state, w = data.workouts[key];
-  const all = w.exercises.every(x => isFinished(today, x));
+function autoDayOps(key, data = state.data) {
+  const { today } = state, live = liveEx(data.workouts[key]);
+  const all = live.length > 0 && live.every(x => isFinished(today, x));
   const mine = data.sessions.filter(x => x.type === key && x.date === today);
   if (all && !mine.length) return [autoSessionOp(data, key, today)];
   const auto = mine.find(x => x.auto);
@@ -1637,7 +1638,7 @@ function exerciseBody(key, e, parent, part) {
     out.push(row);
   }
   if (part) out.push(part);
-  out.push(h('button', { type: 'button', class: 'btn quiet ex-edit', onclick: () => Log.exerciseSheet(parent ? { workout: key, exercise: parent, variant: e._base || e } : { workout: key, exercise: e._base || e }) }, 'Edit this exercise'));
+  out.push(h('button', { type: 'button', class: 'btn quiet ex-edit', onclick: () => Log.exerciseSheet(parent ? { workout: key, exercise: parent, variant: e._base || e } : { workout: key, exercise: e._base || e, noun: key === 'Stretching' ? 'stretch' : 'exercise', onRemove: () => changeExercise(key, e._base || e, true) }) }, 'Edit this exercise'));
   return out;
 }
 
@@ -1688,6 +1689,32 @@ function cycleLine(key) {
     scaled ? 'Sets are cut to about half this week.' : 'This week’s sets and weights come from the cycle.');
 }
 
+/* Take an exercise out of a workout, or put it back. It is only marked, so nothing logged against it is lost. Because
+   "everything done" now means something different, the automatic session follows: removing the last unfinished one
+   completes the workout, and putting back one that is not done takes an automatic session away. */
+function changeExercise(key, e, removed) {
+  const { data, today } = state, w = data.workouts[key];
+  const ops = [{ id: opId(), op: 'setExercise', at: localISO(), workout: key, exercise: e.id, fields: { removed } }];
+  const after = { ...data, workouts: { ...data.workouts, [key]: { ...w, exercises: w.exercises.map(x => x.id === e.id ? { ...x, removed } : x) } } };
+  let msg = removed ? `Removed ${e.name}. You can put it back from the bottom of this page.` : `Put back ${e.name}.`;
+  if (TRAIN.includes(key)) {
+    const before = partsFor(data, key, today), now = partsFor(after, key, today);
+    const auto = data.sessions.filter(x => x.type === key && x.auto && x.date <= today && diffDays(today, x.date) < 7).sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (removed && !e.optional && before.left.length === 1 && before.left[0].id === e.id && now.total > 0 && stateAt(data, today)[key].count7 < (data.targets[key] || 1)) {
+      ops.push(autoSessionOp(after, key, today)); msg += ` That was the last one left, so ${key} is logged as a session for today.`;
+    }
+    if (!removed && !e.optional && auto && now.left.some(x => x.id === e.id)) {
+      ops.push({ id: opId(), op: 'deleteSession', at: localISO(), target: auto.id }); msg += ` The automatic ${key} session is removed, as this one is not done.`;
+    }
+  } else {
+    const extra = autoDayOps(key, after);
+    ops.push(...extra);
+    if (extra.some(o => o.op === 'addSession')) msg += ` Everything else is done, so ${key} is logged as a session for today.`;
+    if (extra.some(o => o.op === 'deleteSession')) msg += ` The automatic ${key} session is removed, as this one is not done.`;
+  }
+  Log.submit(ops, msg);
+}
+
 function renderWorkout(key) {
   const { data, today } = state;
   const w = data.workouts[key];
@@ -1699,7 +1726,7 @@ function renderWorkout(key) {
   const loggedWeek = data.sessions.filter(x => x.type === key && x.date <= today && diffDays(today, x.date) < 7).sort((a, b) => b.date.localeCompare(a.date))[0];
   let todayLine = null;
   if (!TRAIN.includes(key)) {
-    const n = w.exercises.filter(x => isFinished(today, x)).length, total = w.exercises.length;
+    const n = liveEx(w).filter(x => isFinished(today, x)).length, total = liveEx(w).length;
     const wk = stateAt(data, today)[key];
     const noun = key === 'Stretching' ? 'stretches' : 'exercises';
     const logged = data.sessions.some(x => x.type === key && x.date === today);
@@ -1712,10 +1739,18 @@ function renderWorkout(key) {
     pr && pr.done ? h('p', { class: 'progress' }, `This week: ${pr.done} of ${pr.total} exercises ticked off.` + (pr.done === pr.total
       ? (loggedWeek ? ` Logged as a session on ${fmt(loggedWeek.date)}.` : ` That counts as a full ${key} session for the week.`) : '')) : null));
   const list = h('ol', { class: 'workout' });
-  w.exercises.forEach((e, i) => list.append(exerciseCard(key, e, i + 1)));
+  liveEx(w).forEach((e, i) => list.append(exerciseCard(key, e, i + 1)));
   root.append(list);
+  const noun = key === 'Stretching' ? 'stretch' : 'exercise', nouns = key === 'Stretching' ? 'stretches' : 'exercises', gone = w.exercises.filter(x => x.removed);
+  if (!liveEx(w).length) root.append(h('p', { class: 'sub empty-ex' }, `Every ${noun} is removed. Add one below${gone.length ? ' or put one back' : ''}.`));
+  root.append(h('button', { type: 'button', class: 'btn block add-ex', onclick: () => Log.addExerciseSheet({ workout: key, noun, taken: w.exercises.map(x => x.name), ticks: TRAIN.includes(key) }) }, `Add ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`));
+  if (gone.length) {
+    const rows = gone.map(x => h('div', { class: 'gone' }, h('span', { class: 'gone-name' }, x.name),
+      h('button', { type: 'button', class: 'btn quiet', 'aria-label': `Put back ${x.name}`, onclick: () => changeExercise(key, x, false) }, 'Put back')));
+    root.append(dropdown(`gone:${key}`, `Removed ${nouns}`, String(gone.length), ...rows));
+  }
   root.append(h('button', { type: 'button', class: 'btn primary block cta', onclick: () => {
-    const picked = w.exercises.filter(x => x.variants).map(x => chosenVariant(key, x).name);
+    const picked = liveEx(w).filter(x => x.variants).map(x => chosenVariant(key, x).name);
     Log.sessionSheet({ today, readiness: getReadiness(today), suggested: TYPES.includes(key) ? [key] : [], title: picked.length === 1 ? picked[0] : '' });
   } }, 'Log this session'));
   return root;
