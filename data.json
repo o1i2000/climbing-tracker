@@ -884,7 +884,7 @@
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
     }
   ],
-  "rev": 122,
+  "rev": 123,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1075,7 +1075,7 @@
           "reps": null,
           "unit": "set",
           "load": "10",
-          "how": "Stand with your feet about hip width apart and your knees straight. Hinge forward at the hips and reach toward your toes, keeping your back long. Hold where you feel a strong stretch behind your legs, then roll back up slowly.",
+          "how": "Stand on books with weight try touch floor",
           "timers": [],
           "hold": 50
         },
