@@ -884,7 +884,7 @@
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
     }
   ],
-  "rev": 120,
+  "rev": 121,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1094,7 +1094,7 @@
           "id": "s-squat",
           "name": "Wide leg side squats",
           "sets": 4,
-          "reps": "5",
+          "reps": "10",
           "unit": "set",
           "load": "10",
           "how": "Stand with your feet wide and toes turned out a little. Shift onto one leg and sit down into a deep squat on that side, keeping the other leg straight with the heel down and toes up. Push back up and shift to the other side. Hold a weight at your chest for extra load.",
