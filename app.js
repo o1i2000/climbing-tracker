@@ -643,6 +643,7 @@ function renderStrength() {
   const rows = tests20(data);
   const last = rows[rows.length - 1];
   const root = h('div');
+  root.append(stopwatchCard());
   root.append(h('section', { class: 'section' },
     h('h2', {}, '20mm half crimp'),
     h('p', { class: 'sub' }, `Latest test ${fmtLong(last.date)}. Goal: ${data.athlete.goal.toLowerCase()}, about ${bw} kg of pull.`),
@@ -1252,6 +1253,71 @@ function startTimer(label, seconds) {
   }
   clearTimeout(T.timeout);
   tick();
+}
+
+/* A stopwatch that counts up, for timing hangs and holds. Its state lives in the browser (`stopwatch`), not in the page:
+   it keeps running when you change tab or the page redraws, and after a reload it is still right, because it stores when
+   it started. `base` is the time already counted before the current run; `laps` are the totals at each Lap press. */
+const SW_KEY = 'stopwatch';
+const swRead = () => {
+  try {
+    const x = JSON.parse(store(SW_KEY) || 'null');
+    if (x && typeof x === 'object') return { running: !!x.running, startedAt: Number(x.startedAt) || 0, base: Math.max(0, Number(x.base) || 0), laps: (Array.isArray(x.laps) ? x.laps.map(Number).filter(Number.isFinite) : []).slice(-50) };
+  } catch (e) { /* ignore */ }
+  return { running: false, startedAt: 0, base: 0, laps: [] };
+};
+const swElapsed = x => x.base + (x.running ? Math.max(0, Date.now() - x.startedAt) : 0);
+const swText = ms => {
+  const t = Math.floor(Math.max(0, ms) / 100), tenths = t % 10, sec = Math.floor(t / 10), m = Math.floor(sec / 60) % 60, hr = Math.floor(sec / 3600);
+  return `${hr ? hr + ':' + pad(m) : m}:${pad(sec % 60)}.${tenths}`;
+};
+const SW = { wake: null };
+function swWake(on) {
+  try { if (SW.wake) SW.wake.release(); } catch (e) { /* ignore */ }
+  SW.wake = null;
+  try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { SW.wake = l; }).catch(() => {}); } catch (e) { /* ignore */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && swRead().running) swWake(true); });
+function stopwatchCard() {
+  const read = h('div', { class: 'sw-read', role: 'timer', 'aria-label': 'Stopwatch' }, '0:00.0');
+  const say = h('span', { class: 'sr', role: 'status' });
+  const go = h('button', { type: 'button', class: 'btn primary' }, 'Start');
+  const lap = h('button', { type: 'button', class: 'btn' }, 'Lap');
+  const reset = h('button', { type: 'button', class: 'btn quiet' }, 'Reset');
+  const list = h('ol', { class: 'sw-laps', 'aria-label': 'Laps' });
+  const save = x => store(SW_KEY, x.base || x.running || x.laps.length ? JSON.stringify(x) : '');
+  const draw = () => {
+    const x = swRead(), ms = swElapsed(x);
+    read.textContent = swText(ms);
+    go.textContent = x.running ? 'Pause' : ms > 0 ? 'Resume' : 'Start';
+    lap.disabled = !x.running; reset.disabled = x.running || (ms === 0 && !x.laps.length);
+    const rows = [];
+    for (let i = x.laps.length - 1; i >= Math.max(0, x.laps.length - 5); i--) {
+      rows.push(h('li', {}, h('span', {}, `Lap ${i + 1}`), h('b', {}, swText(x.laps[i] - (i ? x.laps[i - 1] : 0))), h('span', { class: 'sw-tot' }, `at ${swText(x.laps[i])}`)));
+    }
+    list.replaceChildren(...rows);
+  };
+  let gen = 0;                                   // a newer run makes an older frame loop stop
+  const loop = () => {
+    const g = ++gen;
+    const step = () => {
+      if (g !== gen || !read.isConnected) return;  // redrawn, or left this tab
+      const x = swRead();
+      read.textContent = swText(swElapsed(x));
+      if (x.running) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  go.addEventListener('click', () => {
+    const x = swRead();
+    if (x.running) { x.base = swElapsed(x); x.running = false; x.startedAt = 0; save(x); swWake(false); draw(); say.textContent = `Paused at ${swText(x.base)}`; }
+    else { x.running = true; x.startedAt = Date.now(); save(x); swWake(true); draw(); loop(); }
+  });
+  lap.addEventListener('click', () => { const x = swRead(); if (!x.running) return; x.laps.push(swElapsed(x)); save(x); draw(); });
+  reset.addEventListener('click', () => { const x = swRead(); if (x.running) return; save({ running: false, startedAt: 0, base: 0, laps: [] }); swWake(false); draw(); say.textContent = 'Stopwatch reset'; });
+  draw();
+  if (swRead().running) loop();
+  return h('section', { class: 'section sw' }, h('h2', {}, 'Stopwatch'), read, h('div', { class: 'sw-btns' }, go, lap, reset), list, say);
 }
 
 /* Ticks for today only: they key on the date, so they start fresh each day. Stretching uses these. */

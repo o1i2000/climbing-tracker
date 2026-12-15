@@ -460,3 +460,13 @@ details.fold.drop > summary + * { margin-top: 6px; }
 .st-focus { margin-top: 12px; line-height: 1.45; }
 .st-next { margin-top: 6px; }
 .ex-opt { margin-left: auto; flex: none; font-size: 13px; font-weight: 650; color: var(--ink-2); border: 1.5px solid var(--axis); border-radius: 12px; padding: 2px 10px; }
+
+/* Stopwatch (Strength tab) */
+.sw-read { font-size: 54px; font-weight: 750; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; margin: 8px 0 14px; }
+.sw-btns { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
+.sw-btns .btn:disabled { opacity: 0.4; cursor: default; }
+.sw-laps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.sw-laps:empty { display: none; }
+.sw-laps li { display: grid; grid-template-columns: 4.5em 1fr auto; gap: 8px; align-items: baseline; font-size: 16px; }
+.sw-laps b { font-weight: 700; }
+.sw-tot { color: var(--ink-2); font-size: 14px; }

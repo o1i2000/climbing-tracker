@@ -110,6 +110,14 @@ field and a timer button once it is set. The weighted pancake uses `track: true`
 history of previous sets. In the deload week of the cycle the sets of every stretch are cut to about half, like the other
 workouts (`withCycle`).
 
+## Stopwatch
+The Strength tab opens with a stopwatch (`stopwatchCard` in `app.js`) that counts up in tenths of a second, with Start, Pause,
+Resume, Lap and Reset. Reset is off while it runs, and Lap only works while it runs; the last five laps are listed, newest
+first, each with its split and the total. Its state is kept in the browser under `stopwatch` (`running`, `startedAt`,
+`base`, `laps`), not in the page, so it keeps counting when you change tab or the page redraws, and after a reload it is
+still right because it works from the stored start time. It asks the phone to keep the screen on while it runs. Nothing is
+saved to `data.json`. The separate countdown timers on exercises are unchanged.
+
 ## Coming up (Today tab)
 Greyed-out rows in This week say when they are free again (`nextFree`: the first day `statusFor` returns go, if nothing
 else is logged). Under it, Coming up (`outlook`) runs `recommend` forward day by day, adding each suggestion to a copy of
