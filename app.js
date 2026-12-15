@@ -61,6 +61,25 @@ const opId = () => Log.uid();
 
 /* Exercises ticked off on their own count for the week (last 7 days). Ticking all of them counts as the session. */
 const liveEx = w => w.exercises.filter(e => !e.removed); // exercises taken out of a workout stay in the data, marked removed
+
+/* Stretching is two sessions that you alternate, with no fixed days. A stretch belongs to session 1 or 2 (`session`), or to
+   both when it has none. A logged session is named "Session 1" or "Session 2" in its title, and the one you did not do last
+   time is the one suggested. */
+const inSession = (e, n) => e.session == null || Number(e.session) === n;
+const sessionNo = x => { const m = /^Session ([12])\b/.exec(x.title || ''); return m ? Number(m[1]) : null; };
+function lastStretch(data, day) {
+  let hit = null;
+  for (const x of data.sessions) if (x.type === 'Stretching' && sessionNo(x) && x.date <= day && (!hit || x.date >= hit.date)) hit = x;
+  return hit;
+}
+const nextStretch = (data, day) => { const l = lastStretch(data, day); return l ? (sessionNo(l) === 1 ? 2 : 1) : 1; };
+/* The session shown today: the one you tapped, else the one already logged today, else the one after your last one. */
+function stretchSel(data, day) {
+  const saved = Number(store('stretch-sel:' + day));
+  if (saved === 1 || saved === 2) return saved;
+  const mine = data.sessions.filter(x => x.type === 'Stretching' && x.date === day && sessionNo(x));
+  return mine.length ? sessionNo(mine[mine.length - 1]) : nextStretch(data, addDays(day, -1));
+}
 function partsFor(data, key, day) {
   const w = data.workouts && data.workouts[key];
   if (!w || !TRAIN.includes(key)) return null;
@@ -73,17 +92,20 @@ function partsFor(data, key, day) {
 
 /* When the last required exercise of a workout is done, the workout is logged as a session for that day, so there is
    nothing left to log by hand. These sessions carry auto: true, which lets Undo take them back. */
-function autoSessionOp(data, key, day) {
+function autoSessionOp(data, key, day, title) {
   const picked = liveEx(data.workouts[key]).filter(x => x.variants).map(x => chosenVariant(key, x).name);
   return { id: opId(), op: 'addSession', at: localISO(), session: {
-    date: day, type: key, title: picked.length === 1 ? picked[0] : key, readiness: getReadiness(day), details: '', auto: true } };
+    date: day, type: key, title: title || (picked.length === 1 ? picked[0] : key), readiness: getReadiness(day), details: '', auto: true } };
 }
-/* Stretching has no weekly ticks: it is done when every stretch is finished today. Undoing one takes an automatic session back. */
+/* Stretching has no weekly ticks: a session is done when every stretch of it is finished today (optional ones never
+   wait). Undoing one takes an automatic session back. Only the session on screen is looked at, so a finished Session 1
+   is not undone by ticking in Session 2. */
 function autoDayOps(key, data = state.data) {
-  const { today } = state, live = liveEx(data.workouts[key]);
-  const all = live.length > 0 && live.every(x => isFinished(today, x));
-  const mine = data.sessions.filter(x => x.type === key && x.date === today);
-  if (all && !mine.length) return [autoSessionOp(data, key, today)];
+  const { today } = state, stretch = key === 'Stretching', sel = stretch ? stretchSel(data, today) : null;
+  const need = liveEx(data.workouts[key]).filter(x => !x.optional && (!stretch || inSession(x, sel))).map(x => withCycle(key, x));
+  const all = need.length > 0 && need.every(x => isFinished(today, x));
+  const mine = data.sessions.filter(x => x.type === key && x.date === today && (!stretch || !sessionNo(x) || sessionNo(x) === sel));
+  if (all && !mine.length) return [autoSessionOp(data, key, today, stretch ? `Session ${sel}` : undefined)];
   const auto = mine.find(x => x.auto);
   if (!all && auto) return [{ id: opId(), op: 'deleteSession', at: localISO(), target: auto.id }];
   return [];
@@ -225,7 +247,7 @@ function cycleInfo(data, day) {
 const CYCLE_FIELDS = ['sets', 'reps', 'load', 'hold'];
 function withCycle(key, e) {
   const info = cycleInfo(state.data, state.today);
-  if (!info || info.kind !== 'active' || !TRAIN.includes(key)) return e;
+  if (!info || info.kind !== 'active' || !(TRAIN.includes(key) || key === 'Stretching')) return e;
   const w = info.week, rx = (w.rx && w.rx[e.id]) || null, scale = w.scale == null ? 1 : w.scale;
   const patch = {};
   if (rx) for (const k of CYCLE_FIELDS) if (rx[k] !== undefined) patch[k] = rx[k];
@@ -461,10 +483,12 @@ function renderToday() {
       h('p', { class: 'ask-hint' }, '1 is wrecked, 5 is fresh. A 1 or 2 makes today a light day.'),
       group));
   }
+  const stTitle = `Session ${nextStretch(data, today)}`; // a stretching session is logged as Session 1 or 2, so the app can alternate them
+  const sugg = rec.picks.length === 1 ? rec.picks : (rec.picks.length ? [] : ['Stretching']);
   root.append(h('button', { type: 'button', class: 'btn primary block cta', onclick: () => Log.sessionSheet({
-    today, readiness, suggested: rec.picks.length === 1 ? rec.picks : (rec.picks.length ? [] : ['Stretching']),
+    today, readiness, suggested: sugg, title: sugg.length === 1 && sugg[0] === 'Stretching' ? stTitle : '',
   }) }, 'Log a session'));
-  const altBtn = (label, types) => h('button', { type: 'button', class: 'btn quiet', onclick: () => Log.sessionSheet({ today, readiness, suggested: types }) }, label);
+  const altBtn = (label, types) => h('button', { type: 'button', class: 'btn quiet', onclick: () => Log.sessionSheet({ today, readiness, suggested: types, title: types.length === 1 && types[0] === 'Stretching' ? stTitle : '' }) }, label);
   root.append(h('div', { class: 'alt-row' }, h('span', {}, 'Too tired for the full session? Log instead:'), altBtn('Normal climb', ['Climb']), altBtn('Stretching', ['Stretching'])));
 
   const cyc = cycleCard(data, today);
@@ -495,6 +519,7 @@ function renderToday() {
     if (p && p.done) bits.push(k === 'done' && r.st.count7 < r.st.target ? 'every part ticked off' : `${p.done} of ${p.total} parts ticked off`);
     if (k === 'done') { const free = nextFree(data, r.t, today); if (free) bits.splice(1, 0, `Free again ${fmt(free)}`); }
     if (r.mates.length) bits.push(`Same day as ${r.mates.join(' and ')}`);
+    if (r.t === 'Stretching') bits.push(`Next: Session ${nextStretch(data, today)}`);
     if (r.t === 'Finger' && cinfo && cinfo.kind === 'active') { const d = fingerDose(data, today); if (d) bits.push(`This week: ${d}`); }
     const hasW = data.workouts && data.workouts[r.t];
     const open = () => go('plan', true, r.t, 'today');
@@ -1638,7 +1663,7 @@ function exerciseBody(key, e, parent, part) {
     out.push(row);
   }
   if (part) out.push(part);
-  out.push(h('button', { type: 'button', class: 'btn quiet ex-edit', onclick: () => Log.exerciseSheet(parent ? { workout: key, exercise: parent, variant: e._base || e } : { workout: key, exercise: e._base || e, noun: key === 'Stretching' ? 'stretch' : 'exercise', onRemove: () => changeExercise(key, e._base || e, true) }) }, 'Edit this exercise'));
+  out.push(h('button', { type: 'button', class: 'btn quiet ex-edit', onclick: () => Log.exerciseSheet(parent ? { workout: key, exercise: parent, variant: e._base || e } : { workout: key, exercise: e._base || e, noun: key === 'Stretching' ? 'stretch' : 'exercise', sessions: key === 'Stretching', onRemove: () => changeExercise(key, e._base || e, true) }) }, 'Edit this exercise'));
   return out;
 }
 
@@ -1664,7 +1689,7 @@ function exerciseCard(key, e, n) {
   const ticks = TRAIN.includes(key);
   const fin = !ticks && isFinished(state.today, e);
   const li = h('li', { class: fin ? 'ex finished' : 'ex' });
-  li.append(h('div', { class: 'ex-head' }, h('span', { class: 'ex-n', 'aria-hidden': 'true' }, fin ? '✓' : String(n)), h('h3', {}, e.name, fin ? h('span', { class: 'sr' }, ' (done today)') : null)));
+  li.append(h('div', { class: 'ex-head' }, h('span', { class: 'ex-n', 'aria-hidden': 'true' }, fin ? '✓' : String(n)), h('h3', {}, e.name, fin ? h('span', { class: 'sr' }, ' (done today)') : null), e.optional ? h('span', { class: 'ex-opt' }, 'Optional') : null));
   if (!e.variants) { const ec = withCycle(key, e); li.append(...exerciseBody(key, ec, null, ticks ? partControl(key, e, () => null) : finishControl(ec, key))); return li; }
   const last = lastVariant(key, e);
   const body = h('div', { class: 'variant-body' });
@@ -1715,6 +1740,29 @@ function changeExercise(key, e, removed) {
   Log.submit(ops, msg);
 }
 
+/* Session 1 / Session 2 for the Stretching page, with the one to do next. */
+function stretchPicker(data, today, sel) {
+  const names = (data.workouts.Stretching.sessions) || {};
+  const before = addDays(today, -1), last = lastStretch(data, before), next = nextStretch(data, before);
+  const doneToday = n => data.sessions.some(x => x.type === 'Stretching' && x.date === today && sessionNo(x) === n);
+  const row = h('div', { class: 'chips st-pick', role: 'radiogroup', 'aria-label': 'Which stretching session' });
+  for (const n of [1, 2]) {
+    row.append(h('button', { type: 'button', role: 'radio', 'aria-checked': String(n === sel), 'data-session': String(n),
+      onclick: () => { store('stretch-sel:' + today, String(n)); mount(); } }, `Session ${n}`, doneToday(n) ? ' ✓' : ''));
+  }
+  const nm = n => (names[n] && names[n].name) || '';
+  const lines = [];
+  if (doneToday(sel)) lines.push(`Session ${sel} is logged for today.`);
+  else if (!last) lines.push('You have not logged a numbered session yet. Start with Session 1.');
+  else {
+    lines.push(`Last time: Session ${sessionNo(last)}, ${fmt(last.date)}. Next up: Session ${next}.`);
+    if (sel === sessionNo(last)) lines.push(`That is the session you did last, so Session ${next} is the better one today.`);
+  }
+  return h('div', { class: 'st-box' }, row,
+    h('p', { class: 'st-focus' }, h('b', {}, `Session ${sel}${nm(sel) ? ': ' + nm(sel) : ''}. `), (names[sel] && names[sel].note) || ''),
+    h('p', { class: 'sub st-next', role: 'status' }, lines.join(' ')));
+}
+
 function renderWorkout(key) {
   const { data, today } = state;
   const w = data.workouts[key];
@@ -1722,36 +1770,40 @@ function renderWorkout(key) {
   const backTo = state.back === 'today' ? 'today' : state.back === 'cycle' ? 'cycle' : 'plan';
   root.append(h('button', { type: 'button', class: 'back', onclick: () => go(backTo, true) },
     s('svg', { viewBox: '0 0 24 24', width: 20, height: 20, 'aria-hidden': 'true' }, s('path', { d: 'M15 5l-7 7 7 7', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })), backTo === 'today' ? 'Today' : backTo === 'cycle' ? 'Cycle' : 'Plan'));
+  const stretch = key === 'Stretching', sel = stretch ? stretchSel(data, today) : null;
+  const shown = liveEx(w).filter(e => !stretch || inSession(e, sel)); // a stretch with no session belongs to both
   const pr = partsFor(data, key, today);
   const loggedWeek = data.sessions.filter(x => x.type === key && x.date <= today && diffDays(today, x.date) < 7).sort((a, b) => b.date.localeCompare(a.date))[0];
   let todayLine = null;
   if (!TRAIN.includes(key)) {
-    const n = liveEx(w).filter(x => isFinished(today, x)).length, total = liveEx(w).length;
+    const n = shown.filter(x => isFinished(today, x)).length, total = shown.length;
     const wk = stateAt(data, today)[key];
     const noun = key === 'Stretching' ? 'stretches' : 'exercises';
-    const logged = data.sessions.some(x => x.type === key && x.date === today);
+    const logged = data.sessions.some(x => x.type === key && x.date === today && (!stretch || !sessionNo(x) || sessionNo(x) === sel));
     todayLine = h('div', {},
       h('p', { class: 'progress' }, `Today: ${n} of ${total} ${noun} done.` + (logged ? ' Session logged.' : '')),
       wk ? h('p', { class: 'sub', style: 'margin-top:4px' }, `This week: ${wk.count7} of ${wk.target} ${key.toLowerCase()} sessions logged.`) : null);
   }
   root.append(h('section', { class: 'section tight' }, h('h2', {}, w.title), w.intro ? h('p', { class: 'sub' }, w.intro) : null, todayLine,
     cycleLine(key),
+    stretch ? stretchPicker(data, today, sel) : null,
     pr && pr.done ? h('p', { class: 'progress' }, `This week: ${pr.done} of ${pr.total} exercises ticked off.` + (pr.done === pr.total
       ? (loggedWeek ? ` Logged as a session on ${fmt(loggedWeek.date)}.` : ` That counts as a full ${key} session for the week.`) : '')) : null));
   const list = h('ol', { class: 'workout' });
-  liveEx(w).forEach((e, i) => list.append(exerciseCard(key, e, i + 1)));
+  shown.forEach((e, i) => list.append(exerciseCard(key, e, i + 1)));
   root.append(list);
+  if (stretch && w.progress && w.progress.length) root.append(dropdown('prog:Stretching', 'How to progress', null, ...w.progress.map(t => h('p', { class: 'sub' }, t))));
   const noun = key === 'Stretching' ? 'stretch' : 'exercise', nouns = key === 'Stretching' ? 'stretches' : 'exercises', gone = w.exercises.filter(x => x.removed);
-  if (!liveEx(w).length) root.append(h('p', { class: 'sub empty-ex' }, `Every ${noun} is removed. Add one below${gone.length ? ' or put one back' : ''}.`));
-  root.append(h('button', { type: 'button', class: 'btn block add-ex', onclick: () => Log.addExerciseSheet({ workout: key, noun, taken: w.exercises.map(x => x.name), ticks: TRAIN.includes(key) }) }, `Add ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`));
+  if (!shown.length) root.append(h('p', { class: 'sub empty-ex' }, stretch ? `No ${nouns} in Session ${sel}. Add one below${gone.length ? ' or put one back' : ''}.` : `Every ${noun} is removed. Add one below${gone.length ? ' or put one back' : ''}.`));
+  root.append(h('button', { type: 'button', class: 'btn block add-ex', onclick: () => Log.addExerciseSheet({ workout: key, noun, taken: w.exercises.map(x => x.name), ticks: TRAIN.includes(key), sessions: stretch, session: sel }) }, `Add ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`));
   if (gone.length) {
-    const rows = gone.map(x => h('div', { class: 'gone' }, h('span', { class: 'gone-name' }, x.name),
+    const rows = gone.map(x => h('div', { class: 'gone' }, h('span', { class: 'gone-name' }, x.name + (stretch && x.session ? ` (Session ${x.session})` : '')),
       h('button', { type: 'button', class: 'btn quiet', 'aria-label': `Put back ${x.name}`, onclick: () => changeExercise(key, x, false) }, 'Put back')));
     root.append(dropdown(`gone:${key}`, `Removed ${nouns}`, String(gone.length), ...rows));
   }
   root.append(h('button', { type: 'button', class: 'btn primary block cta', onclick: () => {
     const picked = liveEx(w).filter(x => x.variants).map(x => chosenVariant(key, x).name);
-    Log.sessionSheet({ today, readiness: getReadiness(today), suggested: TYPES.includes(key) ? [key] : [], title: picked.length === 1 ? picked[0] : '' });
+    Log.sessionSheet({ today, readiness: getReadiness(today), suggested: TYPES.includes(key) ? [key] : [], title: stretch ? `Session ${sel}` : picked.length === 1 ? picked[0] : '' });
   } }, 'Log this session'));
   return root;
 }

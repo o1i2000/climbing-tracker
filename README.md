@@ -90,11 +90,25 @@ per day: the mean weight of that day's sets (sets with no weight are skipped), o
 and right arrow keys, to see that day's sets in a tooltip.
 
 ## Stretching routine
-`workouts.Stretching` holds seven stretches (hip raises over a bottle, pigeon, weighted pancake, wrists, standing straight
-leg, low lunge, wide leg side squats). Stretching has no weekly tick buttons (its target is sessions per week, not
-parts). The Edit sheet changes sets, reps, weight and the description of any exercise. An exercise with a `hold` key
-(seconds or null) also gets a Hold field and a timer button once it is set. The weighted pancake uses `track: true`,
-so it has editable weight and time with a history of previous sets.
+`workouts.Stretching` is two sessions that you alternate, with no fixed days. Each exercise has `session: 1` or `2`, or no
+session (null or missing) to show in both. `workouts.Stretching.sessions` holds each session's `name` and `note`, and
+`progress` is a list of lines shown as a progression note. Session 1 is side splits (wide leg side squats, weighted pancake,
+wide leg raises over the bottle, a side split hold, an optional Copenhagen plank) and Session 2 is hip flexors and
+hamstrings (low lunge, weighted straight leg floor touch, seated pike leg lifts, horse stance hold). Wrist stretching is
+optional in both. Pigeon pose is kept in Removed.
+
+The Stretching page has Session 1 and Session 2 buttons. It opens on the one you did not do last time (`nextStretch`),
+unless you tapped one (kept for that day in the browser as `stretch-sel:<date>`) or one is already logged today. A logged
+Stretching session is titled `Session 1` or `Session 2` (the app fills this in, both for the automatic session and for
+Log a session on this page and on Today); `sessionNo` reads the number back from the title. Older sessions without a
+number are ignored when picking the next one. Nothing stops you picking the session you did last, but the page says so.
+Edit and Add a stretch have a Session choice (Session 1, Session 2 or Both).
+
+Stretching has no weekly tick buttons (its target is sessions per week, not parts). The Edit sheet changes sets, reps,
+weight, the description and the session of any exercise. An exercise with a `hold` key (seconds or null) also gets a Hold
+field and a timer button once it is set. The weighted pancake uses `track: true`, so it has editable weight and time with a
+history of previous sets. In the deload week of the cycle the sets of every stretch are cut to about half, like the other
+workouts (`withCycle`).
 
 ## Coming up (Today tab)
 Greyed-out rows in This week say when they are free again (`nextFree`: the first day `statusFor` returns go, if nothing
@@ -107,8 +121,9 @@ different changes it straight away.
 ## Ticking a stretch today
 On a Stretching exercise, `Mark done` (or the set dots when `sets` is set) ticks it for today. These ticks live in the
 browser under `done:<date>:<id>` and `fin:<date>:<id>`, so they reset on their own each day. The header shows
-`Today: n of <stretches left in the routine> done` and `This week: n of <targets.Stretching> sessions logged`. When the last stretch is ticked, a Stretching session
-(`auto: true`) is logged for today, once a day; undoing a stretch removes it again. The app also refreshes its idea of
+`Today: n of <stretches in the session on screen> done` and `This week: n of <targets.Stretching> sessions logged`. When the last required stretch of the session on screen is ticked (optional ones never wait), a Stretching session
+(`auto: true`, titled `Session 1` or `Session 2`) is logged for today; undoing a stretch removes it again, and ticking in
+the other session never undoes it. The app also refreshes its idea of
 today when it is reopened after midnight.
 
 ## Same-day shoulder warning
@@ -146,7 +161,7 @@ sheet have the same scroll width as the screen.
 `cycle.repeats` is a list of Mondays, each one a calendar week that runs the previous plan week again. `cycleSlots(c)` turns it into the real calendar: every Monday-to-Sunday week, and which plan week it runs. Every week after a repeat moves back seven days, including the deload and the benchmark week, and `cycleInfo` and `weekSpan` follow, so the strip, hero, home card, workout line, finger targets and the benchmark dates all shift together. The data from `cycle.start` still counts for the goals, whatever the repeats. The Repeat a week section on the Cycle tab has two buttons: **Repeat last week** makes the current calendar week a repeat of the previous plan week (use it on Monday when last week mostly did not happen), and **Do this week again next week** flags next Monday. Repeats can be stacked. Coming and current repeats have an Undo button; finished ones do not, so the current week cannot shift by accident. Ops: `addRepeat` and `deleteRepeat` (`{week: "2026-12-14"}`), both safe to apply twice.
 
 ### Baseline tests
-`benchmarks[]` with `group: "baseline"` are the four tests from the Lattice assessment: the two-arm 7 s hang on the 20mm (added weight, shown as % of bodyweight), 60% repeaters (full 7 s hangs; the load is worked out from the latest hang result), forward bend and pancake (cm, lower is better). They show in a Baseline tests section on the Cycle tab, one dropdown each with the protocol, first result to latest and the change, plus the retest date (the benchmark week, which moves if you repeat a week). The video had no transcript, so the protocols are written from Lattice's own pages; the two flexibility measures are chosen to need only a step, a ruler and a phone.
+`benchmarks[]` with `group: "baseline"` are five tests: four from the Lattice assessment, the two-arm 7 s hang on the 20mm (added weight, shown as % of bodyweight), 60% repeaters (full 7 s hangs; the load is worked out from the latest hang result), forward bend and pancake (cm, lower is better), and the side split (heel to heel distance in cm, wider is better, from Lattice's side split page). They show in a Baseline tests section on the Cycle tab, one dropdown each with the protocol, first result to latest and the change, plus the retest date (the benchmark week, which moves if you repeat a week). The video had no transcript, so the protocols are written from Lattice's own pages; the two flexibility measures are chosen to need only a step, a ruler and a phone.
 
 ## Remove and add exercises
 Every workout page has an **Add a stretch / Add an exercise** button at the bottom, and the Edit sheet of any exercise (except a "pick one" such as Finger work) has **Remove this exercise**. Removing only marks it (`removed: true` on the exercise, op `setExercise` with `fields: {removed: true}`), so nothing logged against it is lost. Removed exercises sit in a **Removed** dropdown under the list with a Put back button, which sets `removed: false`. Everything that counts or lists exercises goes through `liveEx(w)` in `app.js`, so a removed exercise is not shown, not counted in "n of total", not required for the session and not ticked by automatic logging. Because "everything done" changes, removing the last unfinished exercise logs the automatic session (weekly workouts, or today for Stretching), and putting back one that is not done takes an automatic session away; a session you logged by hand is never touched. A workout with no exercises left never logs an automatic session.

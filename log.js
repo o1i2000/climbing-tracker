@@ -614,7 +614,9 @@ function addClimbSheet({ list }) {
 }
 
 /* ---------- Edit an exercise ---------- */
-function exerciseSheet({ workout, exercise, variant, onRemove, noun = 'exercise' }) {
+const SESSION_CHOICES = ['Session 1', 'Session 2', 'Both'];
+const sessionOf = v => (v === 'Session 1' ? 1 : v === 'Session 2' ? 2 : null);
+function exerciseSheet({ workout, exercise, variant, onRemove, noun = 'exercise', sessions }) {
   const target = variant || exercise;
   sheet(target.name, close => {
     const sets = h('input', { type: 'number', min: '1', max: '30', step: '1', inputmode: 'numeric', placeholder: 'e.g. 4', value: target.sets == null ? '' : String(target.sets) });
@@ -626,11 +628,13 @@ function exerciseSheet({ workout, exercise, variant, onRemove, noun = 'exercise'
     const hold = h('input', { type: 'number', min: '1', max: '600', step: '1', inputmode: 'numeric', placeholder: 'e.g. 30', value: target.hold == null ? '' : String(target.hold) });
     const err = h('p', { class: 'err', role: 'alert' });
     err.hidden = true;
+    const which = sessions && !variant ? chips(SESSION_CHOICES, target.session ? `Session ${target.session}` : 'Both', 'Which stretching session') : null;
     return h('div', {},
       h('div', { class: 'pair' }, field('Sets', sets), field('Reps or time', reps)),
       field('Weight', load, 'Leave empty if it is bodyweight or not set yet.'),
       hasHold ? field('Hold time (seconds)', hold, 'Adds a timer button to the exercise. Leave empty for no timer.') : null,
       field('Description', how),
+      which ? h('div', { class: 'f' }, h('span', { class: 'f-l' }, 'Session'), which.el, h('span', { class: 'f-h' }, 'Which stretching session it belongs to. Both shows it in each.')) : null,
       err,
       saveNote(),
       h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn primary block', onclick: () => {
@@ -641,6 +645,7 @@ function exerciseSheet({ workout, exercise, variant, onRemove, noun = 'exercise'
           if (hv != null && !(Number.isFinite(hv) && hv >= 1 && hv <= 600)) { err.textContent = 'The hold time must be from 1 to 600 seconds.'; err.hidden = false; hold.focus(); return; }
           fields.hold = hv == null ? null : Math.round(hv);
         }
+        if (which) fields.session = sessionOf(which.get());
         close();
         submit([{ id: uid(), op: 'setExercise', at: isoToday(), workout, exercise: exercise.id, variant: variant ? variant.id : undefined, fields }]);
       } }, 'Save'),
@@ -651,7 +656,7 @@ function exerciseSheet({ workout, exercise, variant, onRemove, noun = 'exercise'
 }
 
 /* ---------- Add an exercise to a workout ---------- */
-function addExerciseSheet({ workout, noun = 'exercise', taken = [], ticks }) {
+function addExerciseSheet({ workout, noun = 'exercise', taken = [], ticks, sessions, session }) {
   sheet(`Add ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`, close => {
     const name = h('input', { type: 'text', maxlength: '60', autocomplete: 'off', autocapitalize: 'sentences', placeholder: noun === 'stretch' ? 'e.g. Cat cow' : 'e.g. Reverse wrist curls' });
     const sets = h('input', { type: 'number', min: '1', max: '30', step: '1', inputmode: 'numeric', value: '3' });
@@ -661,13 +666,15 @@ function addExerciseSheet({ workout, noun = 'exercise', taken = [], ticks }) {
     const how = h('textarea', { rows: '4', maxlength: '600', placeholder: 'How to do it, in a few lines' });
     const opt = h('input', { type: 'checkbox', id: 'ae-opt' });
     const err = errBox();
+    const which = sessions ? chips(SESSION_CHOICES, session ? `Session ${session}` : 'Both', 'Which stretching session') : null;
     return h('div', {},
       field('Name', name),
       h('div', { class: 'pair' }, field('Sets', sets), field('Reps or time', reps)),
       field('Hold time (seconds)', hold, 'Adds a timer button. Leave empty for no timer.'),
       field('Weight', load, 'Leave empty if it is bodyweight.'),
       field('Description', how),
-      ticks ? h('label', { class: 'check', for: 'ae-opt' }, opt, h('span', {}, 'Optional: it can be ticked but the session never waits for it')) : null,
+      which ? h('div', { class: 'f' }, h('span', { class: 'f-l' }, 'Session'), which.el, h('span', { class: 'f-h' }, 'Which stretching session it goes in. Both shows it in each.')) : null,
+      ticks || sessions ? h('label', { class: 'check', for: 'ae-opt' }, opt, h('span', {}, 'Optional: it can be ticked but the session never waits for it')) : null,
       err, saveNote(),
       h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn primary block', onclick: () => {
         const n = name.value.trim();
@@ -679,7 +686,8 @@ function addExerciseSheet({ workout, noun = 'exercise', taken = [], ticks }) {
         if (hv != null && !(Number.isFinite(hv) && hv >= 1 && hv <= 600)) return showErr(err, 'The hold time must be from 1 to 600 seconds.');
         const exercise = { id: 'x-' + uid(), name: n, sets: Math.round(sv), reps: reps.value.trim() || null, unit: 'set', load: load.value.trim() || null, how: how.value.trim(), timers: [] };
         if (hv != null) exercise.hold = Math.round(hv);
-        if (ticks && opt.checked) exercise.optional = true;
+        if ((ticks || sessions) && opt.checked) exercise.optional = true;
+        if (which && sessionOf(which.get())) exercise.session = sessionOf(which.get());
         close();
         submit([{ id: uid(), op: 'addExercise', at: isoToday(), workout, exercise }], `Added ${n}.`);
       } }, `Add ${noun}`)));

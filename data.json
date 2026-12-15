@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "athlete": {
     "bodyweight": 71,
     "goal": "One-arm hang on the 20mm"
@@ -822,9 +822,9 @@
     },
     {
       "session": "Stretching",
-      "what": "Two 10–15 minute slots a week, on rest days or after sessions. The routine is yours to edit: remove or add stretches on its page.",
+      "what": "Two sessions a week of about 15 minutes, any days: Session 1 for side splits and Session 2 for hip flexors and hamstrings. Do the one you did not do last time. Each mixes loaded stretches with resisted work. The routine is yours to edit: move, remove or add stretches on its page.",
       "load": "Low",
-      "spacing": "Any day; not counted as a session"
+      "spacing": "Any day, but never the same session twice in a row; not counted as a training session"
     }
   ],
   "rules": [
@@ -854,7 +854,7 @@
     },
     {
       "title": "Cycle",
-      "text": "Seven weeks plus a benchmark week: four build weeks, a deload, two intensify weeks, then retests. Finger targets are a percentage of the highest of your last three 20mm tests, so a new max pull changes next week's numbers. The deload halves the sets in Finger, Pull and Weakness."
+      "text": "Seven weeks plus a benchmark week: four build weeks, a deload, two intensify weeks, then retests. Finger targets are a percentage of the highest of your last three 20mm tests, so a new max pull changes next week's numbers. The deload halves the sets in Finger, Pull, Weakness and Stretching."
     },
     {
       "title": "Weaker hand",
@@ -891,9 +891,13 @@
     {
       "title": "Shoulder work",
       "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
+    },
+    {
+      "title": "Stretching",
+      "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 135,
+  "rev": 136,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1031,18 +1035,126 @@
     },
     "Stretching": {
       "title": "Stretching routine",
-      "intro": "Tap Edit on any stretch to change its sets, reps, hold time or description, or to remove it. Add your own at the bottom. Removed stretches wait under Removed stretches until you put them back.",
+      "intro": "Two sessions that you alternate, with no fixed days: do the one you did not do last time, and the app suggests it. Each mixes loaded stretches, where a weight or your bodyweight pulls you deeper, with resisted work, where your own muscles hold the position. Tap Edit on any stretch to change it, move it to the other session or remove it.",
       "exercises": [
         {
-          "id": "s-wide",
-          "name": "Wide leg hip raises over bottle",
+          "id": "s-squat",
+          "name": "Wide leg side squats",
           "sets": 3,
-          "reps": "10 each side",
+          "reps": "4 each side",
           "unit": "set",
           "load": null,
-          "how": "Sit on the floor with your legs wide apart and your back straight. Put a bottle on the floor beside one foot. Keeping that knee straight, lift the leg off the floor, over the bottle and back down. Do both sides.",
+          "how": "Stand with your feet wide and your toes turned out a little. Lower slowly into one side over 3 seconds, keeping the other leg straight with its toes up. Pause 2 seconds at the bottom, then push back up over 2 seconds. Let your ankle stretch too, with your heel down. Bodyweight for the first two weeks, then hold a 10 kg weight at your chest. Rest about a minute between sets.",
           "timers": [],
-          "hold": null
+          "session": 1
+        },
+        {
+          "id": "s-pancake",
+          "name": "Standing weighted pancake",
+          "sets": 3,
+          "reps": "6 slow",
+          "unit": "set",
+          "load": "10",
+          "how": "Stand with your feet at least double hip width apart, toes forward and knees straight. Hold a weight and hinge forward at the hips with a flat back, letting the weight pull you deeper. Go down over 3 seconds, pause 3 seconds at the bottom, then come back up. After the sixth rep, stay down for a 20 second hold.",
+          "timers": [],
+          "hold": 20,
+          "session": 1,
+          "track": true
+        },
+        {
+          "id": "s-wide",
+          "name": "Wide leg raises over the bottle",
+          "sets": 3,
+          "reps": "8 each side",
+          "unit": "set",
+          "load": null,
+          "how": "Sit on the floor with your legs wide apart and your back straight. Put a bottle on the floor beside one foot. Keeping that knee straight, lift the leg off the floor, over the bottle and back down, and hold 2 seconds at the top. No weight pulls you down here, so your muscles do the work at the end of your range. Do both sides. When it feels easy, add a 0.5 to 1 kg ankle weight.",
+          "timers": [],
+          "session": 1
+        },
+        {
+          "id": "s-splithold",
+          "name": "Side split hold, wall or blocks",
+          "sets": 3,
+          "reps": null,
+          "unit": "set",
+          "load": null,
+          "how": "Sit in a wide straddle with your back against a wall, or stand wide with your hands on blocks. Tilt your pelvis forward so your lower back stays long. Hold the position with your own muscles instead of sinking into it: push your knees and toes up, and squeeze your thighs and glutes. Build the tension over the first 20 to 30 seconds, then go a little deeper every 10 to 15 seconds, stopping where it is strong but not sharp. Pain on the inside of the knee means stop and check your form.",
+          "timers": [],
+          "hold": 30,
+          "session": 1
+        },
+        {
+          "id": "s-cph",
+          "name": "Copenhagen plank, bent leg",
+          "sets": 2,
+          "reps": "1 each side",
+          "unit": "set",
+          "load": null,
+          "how": "Lie on your side with your forearm on the floor. Rest the knee of your top leg on a bench, chair or sofa edge, and let your bottom leg hang. Lift your hips so your body is one straight line from your head to your top knee, squeezing the inner thigh of the top leg. Hold 15 seconds, then swap sides. Stay with the bent-leg version for 4 to 6 weeks before trying the straight leg. Skip it if you have nothing to rest your leg on.",
+          "timers": [],
+          "hold": 15,
+          "session": 1,
+          "optional": true
+        },
+        {
+          "id": "s-lunge",
+          "name": "Low lunge hip flexor stretch",
+          "sets": 3,
+          "reps": "1 each side",
+          "unit": "set",
+          "load": null,
+          "how": "Kneel on one knee with the toes of your back foot against a wall behind you, and your front foot flat on the floor ahead. Squeeze the back glute and tuck your tailbone under, keeping your ribs down. Push your hips forward until you feel the front of the back hip stretch. Hold 45 seconds, then swap sides.",
+          "timers": [],
+          "hold": 45,
+          "session": 2
+        },
+        {
+          "id": "s-straight",
+          "name": "Weighted straight leg floor touch",
+          "sets": 3,
+          "reps": "6 slow",
+          "unit": "set",
+          "load": "10",
+          "how": "Stand on books or a low step with your feet together and your knees straight, holding a weight. Let the weight pull you slowly down towards the floor over 3 seconds, keeping your back long, then come back up. After the sixth rep, stay down for a 20 second hold, as low as you can go.",
+          "timers": [],
+          "hold": 20,
+          "session": 2
+        },
+        {
+          "id": "s-pike",
+          "name": "Seated pike leg lifts",
+          "sets": 3,
+          "reps": "5 each leg, hold 3 s",
+          "unit": "set",
+          "load": null,
+          "how": "Sit with your legs straight out in front and your hands on the floor beside your hips. Keeping the knee straight and your back tall, lift one heel off the floor as high as you can without leaning back, and hold it for 3 seconds. Lower slowly. This builds hip flexor strength at the end of your range. Do both legs.",
+          "timers": [],
+          "session": 2
+        },
+        {
+          "id": "s-horse",
+          "name": "Horse stance hold",
+          "sets": 3,
+          "reps": null,
+          "unit": "set",
+          "load": null,
+          "how": "Stand with your feet wide and your toes turned out about 45 degrees. Sit down into a wide squat, as close to thighs parallel with the floor as you can, with your knees pushing out over your toes and your chest up. Hold 30 seconds. Bodyweight only at first. After 4 to 6 weeks of doing it regularly, hold a light weight at your chest, just enough to go a little deeper. If the squat bothers your knees or hips, lie on your back with your legs up a wall and let them fall apart instead.",
+          "timers": [],
+          "hold": 30,
+          "session": 2
+        },
+        {
+          "id": "s-wrist",
+          "name": "Wrist stretching",
+          "sets": 3,
+          "reps": null,
+          "unit": "set",
+          "load": null,
+          "how": "Optional. Do it in either session when you have time.",
+          "timers": [],
+          "hold": 50,
+          "optional": true
         },
         {
           "id": "s-pigeon",
@@ -1054,64 +1166,26 @@
           "how": "From all fours, bring one knee forward and lay that shin across the floor, with the other leg stretched out behind you. Lower your hips and, if you can, fold forward over the front leg. Breathe slowly and hold, then swap sides.",
           "timers": [],
           "hold": 50,
-          "removed": true
-        },
-        {
-          "id": "s-pancake",
-          "name": "Standing weighted pancake",
-          "sets": 4,
-          "reps": "10",
-          "unit": "set",
-          "load": "10",
-          "how": "Stand with your feet at least double hip width apart, toes forward and knees straight. Hold a weight and hinge forward at the hips with a flat back, letting the weight pull you deeper. Hold, then stand back up.",
-          "timers": [],
-          "track": true
-        },
-        {
-          "id": "s-wrist",
-          "name": "Wrist stretching",
-          "sets": 3,
-          "reps": null,
-          "unit": "set",
-          "load": null,
-          "how": "",
-          "timers": [],
-          "hold": 50
-        },
-        {
-          "id": "s-straight",
-          "name": "Standing straight leg stretch",
-          "sets": 3,
-          "reps": null,
-          "unit": "set",
-          "load": "10",
-          "how": "Stand on books with weight try touch floor",
-          "timers": [],
-          "hold": 50
-        },
-        {
-          "id": "s-lunge",
-          "name": "Low lunge hip stretch",
-          "sets": 3,
-          "reps": null,
-          "unit": "set",
-          "load": null,
-          "how": "Toe on wall on one knee, lunge forward",
-          "timers": [],
-          "hold": 50,
-          "removed": true
-        },
-        {
-          "id": "s-squat",
-          "name": "Wide leg side squats",
-          "sets": 4,
-          "reps": "10",
-          "unit": "set",
-          "load": "10",
-          "how": "Weighted. Try stretch ankles at same time",
-          "timers": [],
-          "needsLoad": true
+          "removed": true,
+          "session": 2
         }
+      ],
+      "sessions": {
+        "1": {
+          "name": "Side splits",
+          "note": "Wide leg work. Loaded stretches and slow squats take you into the range, then raises, holds and the plank make you strong in it."
+        },
+        "2": {
+          "name": "Hip flexors and hamstrings",
+          "note": "A lunge for the hip flexors, a loaded hamstring stretch, then lifts and a stance hold that make the range usable."
+        }
+      },
+      "progress": [
+        "Weeks 1 and 2: bodyweight or light loads, and learn the positions.",
+        "When every set reaches the same depth, add 2 kg or 5 seconds to the holds. Use just enough weight to go further, not enough to make the muscle fight it.",
+        "In the deload week the sets are cut to about half.",
+        "In the benchmark week, retest your forward bend, pancake and side split.",
+        "If you feel pain on the inside of the knee or in the groin, stop and check your form."
       ]
     },
     "Finger": {
@@ -1840,7 +1914,7 @@
           "Day 1: Tindeq 20mm max pull on each hand, left first, then one-arm hang attempts if you can reach the pulley. Pinch block max if your block is back.",
           "Day 2: weighted pullups and one-arm lock-offs.",
           "Day 3: Board. Proj 35, Tension 1 and your two projects.",
-          "Also retest the four baseline tests: two-arm hang, 60% repeaters, forward bend and pancake. Spread them out as you did the first time."
+          "Also retest the five baseline tests: two-arm hang, 60% repeaters, forward bend, pancake and side split. Spread them out as you did the first time."
         ],
         "rx": {}
       }
@@ -2010,9 +2084,18 @@
         "better": "down",
         "label": "Chest to floor gap (cm), 0 if it touches",
         "how": "Sit with your legs as wide as is comfortable, knees and toes pointing up. Fold forward with a long back, leading with the chest. Measure the gap from your chest to the floor, 0 if it touches. Lower is better. Prop up your phone to photograph it from the side."
+      },
+      {
+        "id": "b-bl-split",
+        "group": "baseline",
+        "name": "Flexibility: side split",
+        "unit": "cm",
+        "better": "up",
+        "label": "Heel to heel distance (cm)",
+        "how": "Warm up first. Sit on the floor with your legs in the widest straddle you can hold with straight knees and toes pointing up, and your hands on the floor in front of you. Measure the distance between your heels along the floor with a tape, and use the same spot each time. Wider is better. Go slowly and stop at a strong stretch, not a sharp one. This is the heel distance test from Lattice's side split page, written out as a seated test."
       }
     ],
-    "baselineIntro": "Four tests from the Lattice assessment, so you can see whether you are getting better. Do each once as your baseline, then again in the benchmark week. Test rested and warm, at the same time of day, with the same kit. Keep them apart: do the hang test on a Finger day instead of the repeaters, the repeater test on the next Finger day, and the two stretches at the end of a stretching session.",
+    "baselineIntro": "Five tests, the first four from the Lattice assessment and the side split from their side split page, so you can see whether you are getting better. Do each once as your baseline, then again in the benchmark week. Test rested and warm, at the same time of day, with the same kit. Keep them apart: do the hang test on a Finger day instead of the repeaters, the repeater test on the next Finger day, and the three stretches at the end of a stretching session.",
     "repeats": [
       "2026-12-07",
       "2026-12-14"

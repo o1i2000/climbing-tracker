@@ -453,3 +453,10 @@ details.fold.drop > summary + * { margin-top: 6px; }
 .sheet-remove .btn { margin-top: 10px; }
 .check { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; font-size: 15px; line-height: 1.35; }
 .check input { margin-top: 3px; width: 20px; height: 20px; flex: none; }
+
+/* Stretching: Session 1 / Session 2 */
+.st-box { margin-top: 14px; }
+.st-pick button { min-width: 120px; }
+.st-focus { margin-top: 12px; line-height: 1.45; }
+.st-next { margin-top: 6px; }
+.ex-opt { margin-left: auto; flex: none; font-size: 13px; font-weight: 650; color: var(--ink-2); border: 1.5px solid var(--axis); border-radius: 12px; padding: 2px 10px; }
