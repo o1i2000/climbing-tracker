@@ -930,7 +930,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 150,
+  "rev": 151,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1413,6 +1413,13 @@
       "exercise": "w-heel",
       "name": "Heel hook floor raises",
       "id": "omxgc6vu2bhw9u"
+    },
+    {
+      "date": "2026-12-17",
+      "session": "Weakness",
+      "exercise": "w-pinch",
+      "name": "Pinch block lifts",
+      "id": "omxrqjmxailumm"
     }
   ],
   "setLog": [
