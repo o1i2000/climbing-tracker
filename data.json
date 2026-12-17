@@ -921,7 +921,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 145,
+  "rev": 146,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1710,6 +1710,15 @@
       "seconds": null,
       "reps": 5,
       "id": "omxp54bamg7ayz"
+    },
+    {
+      "date": "2026-12-17",
+      "session": "Stretching",
+      "exercise": "s-pancake",
+      "name": "Standing weighted pancake",
+      "load": 10,
+      "seconds": 15,
+      "id": "omxrnr6qtcehbg"
     }
   ],
   "clashes": [
