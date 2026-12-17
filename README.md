@@ -89,6 +89,13 @@ A `track: "reps"` exercise (weighted pull-ups) has the same Progress chart dropd
 per day: the mean weight of that day's sets (sets with no weight are skipped), on a date axis. Tap a point, or use the left
 and right arrow keys, to see that day's sets in a tooltip.
 
+`chart: "lifts"` (with `track: "reps"`) is for exercises where every lift counts the same, such as Pinch block lifts (5 sets
+of 5 lifts, 25 lifts in a session). Each saved set is a weight and the number of lifts you did in it, so a longer set or an
+extra set is just another save. The "Lifts today: N of 25" line adds up the lifts saved today; the 25 is the sets times the
+lifts per set, so it follows the cycle. Saving needs both the weight and the lifts. The Progress chart plots the average
+weight per lift, not per set: 2 lifts at 30 kg and 8 at 40 kg is 38 kg, where the plain mean of the two sets would be 35.
+The tooltip and table show "N of 25 lifts" for a day and the lift count for a week, and sets saved without lifts are left out.
+
 ## Stretching routine
 `workouts.Stretching` is two sessions that you alternate, with no fixed days. Each exercise has `session: 1` or `2`, or no
 session (null or missing) to show in both. `workouts.Stretching.sessions` holds each session's `name` and `note`, and

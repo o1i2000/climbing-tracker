@@ -1377,6 +1377,8 @@ const kgText = v => `${Number.isInteger(v) ? v : Number(v.toFixed(2))} kg`;
 /* ---------- Set chart: average weight of each day's (or week's) sets, one line per hand ---------- */
 const numText = v => String(Number.isInteger(v) ? v : Number(v.toFixed(2)));
 const setsText = sets => sets.map(x => (x.reps != null ? `${numText(x.load)} × ${x.reps}` : numText(x.load))).join(', ');
+/* Pinch block work counts every lift: the sets times the lifts in a set, so 5 sets of 5 is 25 lifts. */
+const liftsOf = e => { const per = parseInt(e.reps, 10); return per > 0 && e.sets > 0 ? { per, total: per * e.sets } : null; };
 const shortDate = (t, withYear) => { const d = new Date(t); return `${d.getUTCDate()} ${MO[d.getUTCMonth()]}${withYear ? ` ’${String(d.getUTCFullYear()).slice(2)}` : ''}`; };
 const weekStart = iso => addDays(iso, -((new Date(toUTC(iso)).getUTCDay() + 6) % 7)); // the Monday of that week
 
@@ -1389,18 +1391,21 @@ function setSeries(e, entries, mode) {
     ? [...hands.map((hd, i) => ({ name: hd, cls: hd === 'Right' ? 's1' : hd === 'Left' ? 's2' : (i ? 's2' : 's1'), pick: x => x.hand === hd })),
       { name: 'Hand not noted', short: 'Not noted', cls: 's0', pick: x => !hands.includes(x.hand) }]
     : [{ name: e.name, cls: 's1', pick: () => true }];
-  const withLoad = entries.filter(x => x.load != null);
+  /* `chart: "lifts"` averages over every lift, so a set of 6 counts for more than a set of 4 */
+  const lifts = e.chart === 'lifts';
+  const withLoad = entries.filter(x => x.load != null && (!lifts || x.reps > 0));
   const series = [];
   for (const d of defs) {
     const by = new Map();
     for (const x of withLoad) if (d.pick(x)) { const k = mode === 'week' ? weekStart(x.date) : x.date; if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
     if (!by.size) continue;
-    series.push({ ...d, short: d.short || d.name, pts: [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([k, sets]) => ({ k, t: toUTC(k), sets, avg: sets.reduce((n, x) => n + x.load, 0) / sets.length })) });
+    series.push({ ...d, short: d.short || d.name, pts: [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([k, sets]) => ({ k, t: toUTC(k), sets, ...(lifts ? { n: sets.reduce((n, x) => n + x.reps, 0) } : {}),
+      avg: lifts ? sets.reduce((n, x) => n + x.load * x.reps, 0) / sets.reduce((n, x) => n + x.reps, 0) : sets.reduce((n, x) => n + x.load, 0) / sets.length })) });
   }
   // no set has a hand yet: one plain line, not a grey one with nothing to compare it with
   if (series.length === 1 && series[0].cls === 's0') Object.assign(series[0], { cls: 's1', name: e.name, short: e.name });
   const ks = [...new Set(series.flatMap(x => x.pts.map(p => p.k)))].sort();
-  return { series, ks, mode };
+  return { series, ks, mode, lifts: lifts ? { total: (liftsOf(e._base || e) || {}).total || null } : null };
 }
 const bucketName = (k, mode) => mode === 'week' ? `Week of ${fmtLong(k)}` : fmtLong(k);
 
@@ -1411,7 +1416,7 @@ function mountSetChart(box, getModel) {
   const tip = makeTip(box);
 
   function draw() {
-    const { series, ks, mode } = getModel();
+    const { series, ks, mode, lifts } = getModel();
     const multi = series.length > 1;
     const M = { t: 14, r: multi ? 86 : 66, b: 28, l: 34 };
     const vals = series.flatMap(x => x.pts.map(p => p.avg));
@@ -1472,9 +1477,10 @@ function mountSetChart(box, getModel) {
       for (const sr of series) {
         const p = sr.pts.find(q => q.k === ks[i]);
         if (!p) continue;
-        lines.push(h('div', { class: 'r' }, h('i', { class: `key ${sr.cls}` }), h('b', {}, `${kg(p.avg)} kg`), h('span', {}, multi ? `${sr.name}, ${plural(p.sets.length, 'set', 'sets')}` : `average of ${plural(p.sets.length, 'set', 'sets')}`)));
+        const liftNote = lifts && `average per lift, ${lifts.total && mode !== 'week' ? `${p.n} of ${lifts.total} lifts` : `${plural(p.n, 'lift', 'lifts')}${lifts.total ? ` (${lifts.total} a session)` : ''}`}`;
+        lines.push(h('div', { class: 'r' }, h('i', { class: `key ${sr.cls}` }), h('b', {}, `${kg(p.avg)} kg`), h('span', {}, liftNote || (multi ? `${sr.name}, ${plural(p.sets.length, 'set', 'sets')}` : `average of ${plural(p.sets.length, 'set', 'sets')}`))));
         // with two lines the tooltip stays short: the sets are listed only when their weights differ
-        if (!multi || p.sets.some(x => x.load !== p.sets[0].load || x.reps != null)) lines.push(h('div', { class: 'n' }, `${p.sets.some(x => x.reps != null) ? 'kg × reps' : 'kg'}: ${setsText(p.sets)}`));
+        if (!multi || p.sets.some(x => x.load !== p.sets[0].load || x.reps != null)) lines.push(h('div', { class: 'n' }, `${p.sets.some(x => x.reps != null) ? (lifts ? 'kg × lifts' : 'kg × reps') : 'kg'}: ${setsText(p.sets)}`));
       }
       tip.show(xs[i], w, lines);
     }
@@ -1505,15 +1511,16 @@ function mountSetChart(box, getModel) {
 }
 
 function setTable(model, name) {
-  const { series, ks, mode } = model;
+  const { series, ks, mode, lifts } = model;
   const t = h('table', { class: 'data' },
-    h('caption', { class: 'sub', style: 'text-align:left;caption-side:top' }, `${name}: average weight of each ${mode === 'week' ? 'week’s' : 'day’s'} sets`),
-    h('thead', {}, h('tr', {}, h('th', {}, mode === 'week' ? 'Week of' : 'Date'), series.map(x => h('th', { class: 'n' }, series.length > 1 ? `${x.short} kg` : 'Average kg')), h('th', {}, 'Sets, kg × reps'))));
+    h('caption', { class: 'sub', style: 'text-align:left;caption-side:top' }, lifts ? `${name}: average weight per lift in each ${mode === 'week' ? 'week' : 'day'}` : `${name}: average weight of each ${mode === 'week' ? 'week’s' : 'day’s'} sets`),
+    h('thead', {}, h('tr', {}, h('th', {}, mode === 'week' ? 'Week of' : 'Date'), series.map(x => h('th', { class: 'n' }, series.length > 1 ? `${x.short} kg` : 'Average kg')), lifts ? h('th', { class: 'n' }, 'Lifts') : null, h('th', {}, lifts ? 'Sets, kg × lifts' : 'Sets, kg × reps'))));
   const body = h('tbody');
   for (const k of [...ks].reverse()) {
     const at = series.map(x => x.pts.find(p => p.k === k));
     body.append(h('tr', {}, h('td', {}, fmtLong(k)),
       at.map(p => h('td', { class: 'n' }, p ? kg(p.avg) : '')),
+      lifts ? h('td', { class: 'n' }, at[0] ? `${at[0].n}${lifts.total && mode !== 'week' ? ` of ${lifts.total}` : ''}` : '') : null,
       h('td', {}, at.map((p, i) => p ? (series.length > 1 ? `${series[i].short}: ` : '') + setsText(p.sets) : null).filter(Boolean).join('; '))));
   }
   t.append(body);
@@ -1538,7 +1545,7 @@ function setChartBlock(e, entries) {
   if (!model().series.length) return null;
   const sub = h('p', { class: 'sub' });
   const legend = h('div', { class: 'legend-row' });
-  const box = h('div', { class: 'chart', tabindex: '0', role: 'group', 'aria-label': `Line chart of the average weight of your sets of ${e.name}${hands ? ', a line for each hand' : ''}. A table version is available.` });
+  const box = h('div', { class: 'chart', tabindex: '0', role: 'group', 'aria-label': `Line chart of the average weight ${e.chart === 'lifts' ? 'per lift' : 'of your sets'} of ${e.name}${hands ? ', a line for each hand' : ''}. A table version is available.` });
   const tableWrap = h('div', { hidden: true });
   const trend = h('ul', { class: 'trend' });
   const foot = h('p', { class: 'foot' });
@@ -1557,7 +1564,8 @@ function setChartBlock(e, entries) {
 
   function refresh(redraw) {
     const m = model();
-    sub.textContent = mode === 'week' ? 'Average weight per week, Monday to Sunday' : 'Average weight per day';
+    sub.textContent = m.lifts ? (mode === 'week' ? 'Average weight per lift, by week, Monday to Sunday' : 'Average weight per lift, by day')
+      : mode === 'week' ? 'Average weight per week, Monday to Sunday' : 'Average weight per day';
     legend.replaceChildren(...(m.series.length > 1 ? m.series.map(x => h('span', {}, h('i', { class: `key ${x.cls}` }), x.name)) : []));
     legend.hidden = m.series.length < 2;
     tableWrap.replaceChildren(setTable(m, e.name));
@@ -1568,9 +1576,11 @@ function setChartBlock(e, entries) {
       return h('li', {}, h('i', { class: `key ${x.cls}` }), h('span', {}, h('b', {}, m.series.length > 1 ? `${x.name}: ` : ''), `${kg(f.avg)} → ${kg(l.avg)} kg (${sign}) since ${mode === 'week' ? 'the week of ' : ''}${shortDate(f.t)}`));
     }));
     const points = Math.max(...m.series.map(x => x.pts.length));
-    foot.textContent = (mode === 'week'
-      ? `Each point is the mean of ${m.series.length > 1 ? 'that hand’s' : 'the'} set weights over the week, so 30, 35 and 40 kg plots as 35 kg.`
-      : 'Each point is the mean of that day’s set weights, so 30, 35 and 40 kg plots as 35 kg.')
+    foot.textContent = (m.lifts
+      ? `Each point is the average weight across every lift ${mode === 'week' ? 'that week' : 'that day'}, so 5 lifts at 30 kg and 5 at 40 kg plots as 35 kg.${m.lifts.total ? ` A full session is ${m.lifts.total} lifts.` : ''}`
+      : mode === 'week'
+        ? `Each point is the mean of ${m.series.length > 1 ? 'that hand’s' : 'the'} set weights over the week, so 30, 35 and 40 kg plots as 35 kg.`
+        : 'Each point is the mean of that day’s set weights, so 30, 35 and 40 kg plots as 35 kg.')
       + (points > 1 ? ' Tap a point to see its sets.' : ` Log another ${mode === 'week' ? 'week' : 'day'} to see a trend. Tap the point to see its sets.`)
       + (m.series.length > 1 ? ' A higher line is a stronger hand.' : '');
     if (redraw && chart) chart.redraw();
@@ -1587,6 +1597,7 @@ function setChartBlock(e, entries) {
 function trackPanel(key, e) {
   const { data, today } = state;
   const repsMode = e.track === 'reps';
+  const liftsMode = repsMode && e.chart === 'lifts';
   const rows = (data.setLog || []).filter(x => x.exercise === e.id && x.date <= today).reverse().sort((x, y) => y.date.localeCompare(x.date));
   const last = rows[0];
   const draftKey = `track:${e.id}`;
@@ -1595,7 +1606,7 @@ function trackPanel(key, e) {
   /* with nothing logged yet, reps mode starts from the planned weight and reps */
   const planned = k => {
     if (!repsMode) return '';
-    const v = k === 'load' ? parseFloat(e.load) : (/^\d+$/.test(String(e.reps || '').trim()) ? Number(e.reps) : NaN);
+    const v = k === 'load' ? parseFloat(e.load) : (e.chart === 'lifts' ? parseInt(e.reps, 10) : (/^\d+$/.test(String(e.reps || '').trim()) ? Number(e.reps) : NaN));
     return Number.isFinite(v) ? String(v) : '';
   };
   const startVal = (d, k) => draft && draft[d] !== undefined ? (draft[d] == null ? '' : draft[d]) : (last && last[k] != null ? String(last[k]) : planned(k));
@@ -1636,6 +1647,7 @@ function trackPanel(key, e) {
   const save = h('button', { type: 'button', class: 'btn primary', onclick: () => {
     const { load, seconds, reps } = read();
     if (load == null && seconds == null && reps == null) { fail(repsMode ? 'Enter a weight or reps first.' : 'Enter a weight or a time first.'); return; }
+    if (liftsMode && (load == null || reps == null)) { fail('Enter the weight and how many lifts you did in this set.'); (load == null ? wIn : rIn).focus(); return; }
     if (load != null && !(Number.isFinite(load) && load >= 0 && load <= 200)) { fail('The weight must be from 0 to 200 kg.'); wIn.focus(); return; }
     if (seconds != null && !secondsOk(seconds)) { fail('The time must be from 1 to 3600 seconds.'); sIn.focus(); return; }
     if (reps != null && !(Number.isInteger(reps) && reps >= 1 && reps <= 100)) { fail('The reps must be a whole number from 1 to 100.'); rIn.focus(); return; }
@@ -1648,6 +1660,11 @@ function trackPanel(key, e) {
     if (TRAIN.includes(key)) Log.submit([logOp]); else syncAuto(key, [logOp]);
   } }, 'Save this set');
 
+  /* every lift counts, so one set can have more than another: "Lifts today: 15 of 25" */
+  const liftsToday = () => {
+    const n = rows.filter(x => x.date === today).reduce((a, x) => a + (x.reps || 0), 0), plan = liftsOf(e);
+    return h('p', { class: 'ex-count lifts-today', 'aria-live': 'polite' }, plan ? `Lifts today: ${n} of ${plan.total}` : `Lifts today: ${n}`);
+  };
   /* today's sets are numbered in the order you did them */
   const todayIds = rows.filter(x => x.date === today).map(x => x.id).reverse();
   const setNo = x => todayIds.includes(x.id) ? `Set ${todayIds.indexOf(x.id) + 1}: ` : '';
@@ -1674,8 +1691,9 @@ function trackPanel(key, e) {
     h('div', { class: 'pair' },
       h('label', { class: 'f' }, wLabel, wIn),
       repsMode
-        ? h('label', { class: 'f' }, h('span', { class: 'f-l' }, 'Reps'), rIn)
+        ? h('label', { class: 'f' }, h('span', { class: 'f-l' }, liftsMode ? 'Lifts in this set' : 'Reps'), rIn)
         : h('label', { class: 'f' }, h('span', { class: 'f-l' }, 'Time (seconds)'), sIn)),
+    liftsMode ? liftsToday() : null,
     h('div', { class: repsMode ? 'track-actions one' : 'track-actions' }, ...(repsMode ? [save] : [start, save])), err, hist,
     /* weight over time for anything logged with a weight, except where the weight is help (less help is stronger) */
     repsMode || !e.loadLabel ? setChartBlock(e, (data.setLog || []).filter(x => x.exercise === e.id && x.date <= today)) : null);

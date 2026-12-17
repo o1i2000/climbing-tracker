@@ -930,7 +930,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 149,
+  "rev": 150,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -946,7 +946,9 @@
           "how": "Two handed on the tension block thumbs touching points!",
           "timers": [],
           "needsLoad": true,
-          "optional": true
+          "optional": true,
+          "track": "reps",
+          "chart": "lifts"
         },
         {
           "id": "w-heel",
