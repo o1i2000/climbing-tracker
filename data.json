@@ -921,7 +921,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 144,
+  "rev": 145,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1081,7 +1081,7 @@
           "load": "10",
           "how": ". Go down over 3 seconds, pause 3 seconds at the bottom, then come back up. After the sixth rep, stay down for a 20 second hold. 55 apart <->",
           "timers": [],
-          "hold": 20,
+          "hold": 600,
           "session": 1,
           "track": true
         },
