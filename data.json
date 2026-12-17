@@ -921,7 +921,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 142,
+  "rev": 143,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1065,10 +1065,10 @@
           "id": "s-squat",
           "name": "Wide leg side squats",
           "sets": 3,
-          "reps": "4 each side",
+          "reps": "10",
           "unit": "set",
-          "load": null,
-          "how": "Stand with your feet wide and your toes turned out a little. Lower slowly into one side over 3 seconds, keeping the other leg straight with its toes up. Pause 2 seconds at the bottom, then push back up over 2 seconds. Let your ankle stretch too, with your heel down. Bodyweight for the first two weeks, then hold a 10 kg weight at your chest. Rest about a minute between sets.",
+          "load": "10",
+          "how": "Legs 60 apart",
           "timers": [],
           "session": 1
         },
