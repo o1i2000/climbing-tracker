@@ -311,6 +311,14 @@
       "readiness": 4,
       "details": "",
       "id": "omxvw0ecfl8e0b"
+    },
+    {
+      "date": "2026-12-20",
+      "type": "Climb",
+      "title": "Fuck around",
+      "readiness": 3,
+      "details": "",
+      "id": "omxw0ycamu0mwn"
     }
   ],
   "lists": [
@@ -938,7 +946,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 156,
+  "rev": 157,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
