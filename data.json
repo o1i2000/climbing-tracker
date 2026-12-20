@@ -303,6 +303,14 @@
       "details": "",
       "auto": true,
       "id": "omxrotygoe8bo4"
+    },
+    {
+      "date": "2026-12-20",
+      "type": "Weakness",
+      "title": "Weakness",
+      "readiness": 4,
+      "details": "",
+      "id": "omxvw0ecfl8e0b"
     }
   ],
   "lists": [
@@ -930,7 +938,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 155,
+  "rev": 156,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
