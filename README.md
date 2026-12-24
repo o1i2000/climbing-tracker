@@ -101,8 +101,8 @@ The tooltip and table show "N of 25 lifts" for a day and the lift count for a we
 session (null or missing) to show in both. `workouts.Stretching.sessions` holds each session's `name` and `note`, and
 `progress` is a list of lines shown as a progression note. Session 1 is side splits (wide leg side squats, weighted pancake,
 wide leg raises over the bottle, a side split hold, an optional Copenhagen plank) and Session 2 is hip flexors and
-hamstrings (low lunge, weighted straight leg floor touch, seated pike leg lifts, horse stance hold). Wrist stretching is
-optional in both. Pigeon pose is kept in Removed.
+hamstrings (low lunge, weighted straight leg floor touch, seated pike leg lifts, horse stance hold). The wall foam roller
+forearm roll has no session, so it is in both, and wrist stretching is optional in both. Pigeon pose is kept in Removed.
 
 The Stretching page has Session 1 and Session 2 buttons. It opens on the one you did not do last time (`nextStretch`),
 unless you tapped one (kept for that day in the browser as `stretch-sel:<date>`) or one is already logged today. A logged
@@ -142,10 +142,10 @@ the other session never undoes it. The app also refreshes its idea of
 today when it is reopened after midnight.
 
 ## Same-day shoulder warning
-`data.clashes` lists groups of exercises that should not share a day. The shoulder group is the Pull day cuff rows and
-I Y T plus the Weakness day face pulls and Y's to I's. Each group has a `title`, a short `what`, the `exercises` (ids) and
-the `advice` shown in the sheet. Only exercises from different sessions clash, so cuff rows and I Y T together on a Pull
-day never warn. The check (`Log.clashFor` in `log.js`) looks at everything done on the same date: parts ticked, sessions
+`data.clashes` lists groups of exercises that should not share a day. The shoulder group is the Pull day isometric cable holds
+and band raise holds plus the Weakness day face pulls and Y's to I's. Each group has a `title`, a short `what`, the `exercises` (ids) and
+the `advice` shown in the sheet. Only exercises from different sessions clash, so the cable holds and band raise holds together on a
+Pull day never warn. The check (`Log.clashFor` in `log.js`) looks at everything done on the same date: parts ticked, sessions
 logged, and sets or Mark done ticked on this phone (`done:<date>:<id>`, `fin:<date>:<id>`).
 
 The warning appears on the first set you tick of an exercise (so it comes before you do the rest of its sets), when you

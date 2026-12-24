@@ -861,7 +861,7 @@
     },
     {
       "session": "Pull",
-      "what": "One main pull (weighted pullups, one-arm slow declines or lock offs), then rotator cuff rows and I Y T shoulder raises.",
+      "what": "One main pull (weighted pullups, one-arm slow declines or lock offs), then the isometric cable holds and band shoulder raise holds.",
       "load": "Shoulders: high; fingers: low",
       "spacing": "Same day as Finger"
     },
@@ -919,7 +919,7 @@
     },
     {
       "title": "Rotator cuff",
-      "text": "Once a week, with Pull (rotator cuff rows)."
+      "text": "Once a week, with Pull (isometric cable holds)."
     },
     {
       "title": "Shoulders",
@@ -947,14 +947,14 @@
     },
     {
       "title": "Shoulder work",
-      "text": "Rotator cuff rows and I Y T (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 18 sets of cuff and rear-delt work. Keep them on different days. The app warns you if you tick or log both on the same day."
+      "text": "The cable holds and band raise holds (Pull day) plus face pulls and Y's to I's (Weakness day) add up to about 15 sets of cuff and shoulder work. Keep them on different days. The app warns you if you tick or log both on the same day."
     },
     {
       "title": "Stretching",
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 158,
+  "rev": 159,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1069,26 +1069,27 @@
           ]
         },
         {
-          "id": "p-cuff",
-          "name": "Rotator cuff rows",
-          "sets": 4,
-          "reps": "10 each arm",
+          "id": "p-cuffhold",
+          "name": "Isometric cable holds",
+          "sets": 3,
+          "reps": "1 each arm",
           "unit": "set",
-          "load": "5kg",
+          "load": null,
           "needsLoad": true,
-          "how": "Sit down with your arm resting on your knee and rotate a weight over the knee.",
-          "timers": []
+          "how": "Stand side-on to the cable with your arm down by your side and your elbow bent at 90 degrees. Hold the handle so your forearm stays in line with your body, and do not let the cable pull it out of line. Hold still for the full time on one arm, then the other, and tick the set when both are done.",
+          "timers": [],
+          "hold": 30
         },
         {
-          "id": "p-iyt",
-          "name": "I Y T shoulder raises",
-          "sets": 5,
-          "reps": "15",
+          "id": "p-bandhold",
+          "name": "Isometric band shoulder raise holds",
+          "sets": 3,
+          "reps": null,
           "unit": "set",
-          "load": "6",
-          "needsLoad": true,
-          "how": "Can be done on rings if need",
-          "timers": []
+          "load": null,
+          "how": "Hold the resistance band with your arms down by your sides and your elbows bent at 90 degrees. Raise your arms in that position, take one step forward, then raise your arms above your head, keeping the 90 degree bend. Hold there for the full time, then lower with control.",
+          "timers": [],
+          "hold": 20
         }
       ]
     },
@@ -1202,6 +1203,16 @@
           "timers": [],
           "hold": 30,
           "session": 2
+        },
+        {
+          "id": "s-roller",
+          "name": "Wall foam roller forearm roll",
+          "sets": 2,
+          "reps": "5 slow rolls",
+          "unit": "set",
+          "load": null,
+          "how": "Press a foam roller against a wall a little above head height, with your wrists resting on it. Lean forward into it and roll it slowly down your forearms to your elbows, then back up to your wrists. Keep leaning in so there is pressure the whole way.",
+          "timers": []
         },
         {
           "id": "s-wrist",
@@ -1807,14 +1818,14 @@
     {
       "id": "shoulder",
       "title": "Lots of shoulder work for one day",
-      "what": "cuff and rear-delt work",
+      "what": "cuff and shoulder work",
       "exercises": [
-        "p-cuff",
-        "p-iyt",
+        "p-cuffhold",
+        "p-bandhold",
         "w-face",
         "w-yi"
       ],
-      "advice": "It is better spread over two days so your shoulders can recover. If you do both anyway, halve the sets of each and stop a couple of reps short of failure."
+      "advice": "It is better spread over two days so your shoulders can recover. If you do both anyway, halve the sets of each and keep everything well short of pain and failure."
     }
   ],
   "cycle": {
@@ -1837,7 +1848,7 @@
         "aim": "A normal week at the loads you already use. There is no test week: your starting numbers are already logged from 20 Nov (Tindeq peaks, weighted pullups, Tension 1). Only add the few baselines you are missing when you are next at the kit.",
         "sessions": {
           "Board": "Give each of your two projects, Raclette and Max Repel (both 7b+/V8 at 45°), a few tries while fresh. Then work the Proj 35 list: Me And God Got Beef, Be a supple leopard, Tunnel Music and Instrumentation are left. Log the tries.",
-          "Pull": "Weighted pullups first, then rotator cuff rows and I Y T. Optional baseline, if your shoulders are happy: after the pullups, hold a one-arm lock-off on each side and log the seconds. Skip it if it bothers your shoulders; the weighted pullups are the main measure.",
+          "Pull": "Weighted pullups first, then the cable holds and band raise holds. Optional baseline, if your shoulders are happy: after the pullups, hold a one-arm lock-off on each side and log the seconds. Skip it if it bothers your shoulders; the weighted pullups are the main measure.",
           "Weakness": "Heel hook raises, ring face pulls and Y's to I's. Pinch lifts wait until you have the block."
         },
         "rx": {
@@ -1869,7 +1880,7 @@
         "aim": "Same weight on the fingers, one more hang. The pull-ups go up by a plate step if last week was clean.",
         "sessions": {
           "Board": "Proj 35: the 7a and 7a+ climbs left. Keep a few tries on Raclette or Max Repel at the end if your skin is good.",
-          "Pull": "Weighted pullups: +2.5 kg if every rep landed last week. Then rotator cuff rows and I Y T.",
+          "Pull": "Weighted pullups: +2.5 kg if every rep landed last week. Then the cable holds and band raise holds.",
           "Weakness": "Heel hook raises, ring face pulls and Y's to I's. Pinch lifts if you have the block."
         },
         "rx": {
@@ -1901,7 +1912,7 @@
         "aim": "Fingers go up to about 90% of your peak. Pull-ups get heavier for fewer reps.",
         "sessions": {
           "Board": "Proj 35 and Tension 1: finish the 7a and 7a+ climbs and look at the 7b ones. Log the tries.",
-          "Pull": "Weighted pullups, 4 sets of 4. Then rotator cuff rows and I Y T.",
+          "Pull": "Weighted pullups, 4 sets of 4. Then the cable holds and band raise holds.",
           "Weakness": "Same as week 2."
         },
         "rx": {
@@ -1933,7 +1944,7 @@
         "aim": "The hardest finger week before the deload. Finish it fresh enough to enjoy the rest week.",
         "sessions": {
           "Board": "Proj 35 and Tension 1: aim for what is left. Cap yourself at 8 hard tries on the projects; skin and fingers are the limit.",
-          "Pull": "Weighted pullups, 4 sets of 4, heavier again. Then rotator cuff rows and I Y T.",
+          "Pull": "Weighted pullups, 4 sets of 4, heavier again. Then the cable holds and band raise holds.",
           "Weakness": "Same as week 2, a bit more crisp."
         },
         "rx": {
@@ -1965,7 +1976,7 @@
         "aim": "Back off to let the fingers and shoulders catch up. Sets are cut to about half and nothing goes near failure.",
         "sessions": {
           "Board": "Easy climbing only: Tension climbs well under your limit, no projecting, nothing that hurts the skin.",
-          "Pull": "Weighted pullups, 2 light sets. Then rotator cuff rows and I Y T, half the sets.",
+          "Pull": "Weighted pullups, 2 light sets. Then the cable holds and band raise holds, half the sets.",
           "Weakness": "Half the sets of everything, lighter weights than week 4."
         },
         "scale": 0.5,
@@ -1998,7 +2009,7 @@
         "aim": "Fresh from the deload, so the fingers are ready for heavier loads in fewer hangs.",
         "sessions": {
           "Board": "Raclette and Max Repel with limited, rested tries, then what is left of Proj 35 and Tension 1.",
-          "Pull": "Weighted pullups, 4 sets of 3 and heavy. Then rotator cuff rows and I Y T.",
+          "Pull": "Weighted pullups, 4 sets of 3 and heavy. Then the cable holds and band raise holds.",
           "Weakness": "Same exercises as week 2. Pinch lifts if you have the block."
         },
         "rx": {
@@ -2030,7 +2041,7 @@
         "aim": "The final push. Heaviest hangs and your first proper one-arm hang attempts, rested and warm.",
         "sessions": {
           "Board": "Finish Proj 35 if you can. Rest well before the benchmark week.",
-          "Pull": "Weighted pullups, 4 sets of 3. Then rotator cuff rows and I Y T.",
+          "Pull": "Weighted pullups, 4 sets of 3. Then the cable holds and band raise holds.",
           "Weakness": "Same as week 6. No extra sets."
         },
         "rx": {
