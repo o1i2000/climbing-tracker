@@ -962,7 +962,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 164,
+  "rev": 165,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1308,7 +1308,7 @@
           "sets": 8,
           "reps": "10 s on the 18mm",
           "unit": "hang",
-          "load": null,
+          "load": "5",
           "how": "Gym only, so it lives here and not in the Weakness session. One 10 second hang at a time, after the finger work and before the max pull. Skip it if your fingers feel tired.",
           "timers": [
             {
