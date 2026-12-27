@@ -327,6 +327,14 @@
       "readiness": 4,
       "details": "",
       "id": "omy1i6r6vhsqen"
+    },
+    {
+      "date": "2026-12-27",
+      "type": "Pull",
+      "title": "Weighted pullups",
+      "readiness": 2,
+      "details": "",
+      "id": "omy5watg9s0ug2"
     }
   ],
   "lists": [
@@ -954,7 +962,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 163,
+  "rev": 164,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
