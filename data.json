@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-27",
   "athlete": {
     "bodyweight": 71,
     "goal": "One-arm hang on the 20mm"
@@ -954,7 +954,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 159,
+  "rev": 160,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
@@ -1812,6 +1812,16 @@
       "seconds": null,
       "reps": 5,
       "id": "omxvvag820ibdm"
+    },
+    {
+      "date": "2026-12-27",
+      "session": "Pull",
+      "exercise": "p-pullups",
+      "name": "Weighted pullups",
+      "load": 30,
+      "seconds": null,
+      "reps": 3,
+      "id": "omy5vvy9ugbkvk"
     }
   ],
   "clashes": [
