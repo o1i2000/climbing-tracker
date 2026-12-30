@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27",
+  "updated": "2026-12-30",
   "athlete": {
     "bodyweight": 71,
     "goal": "One-arm hang on the 20mm"
@@ -335,6 +335,22 @@
       "readiness": 2,
       "details": "",
       "id": "omy5watg9s0ug2"
+    },
+    {
+      "date": "2026-12-29",
+      "type": "Finger",
+      "title": "Finger",
+      "readiness": 3,
+      "details": "2 7a",
+      "id": "omy9zk70bld0fz"
+    },
+    {
+      "date": "2026-12-29",
+      "type": "Board",
+      "title": "Board",
+      "readiness": 3,
+      "details": "2 7a",
+      "id": "omy9zk70bay1dj"
     }
   ],
   "lists": [
@@ -962,7 +978,7 @@
       "text": "Two sessions, Session 1 (side splits) and Session 2 (hip flexors and hamstrings), done on any days. Do the one you did not do last time, never the same one twice in a row. Two sessions a week, about 15 minutes each."
     }
   ],
-  "rev": 165,
+  "rev": 166,
   "workouts": {
     "Weakness": {
       "title": "Weakness session",
